@@ -1,6 +1,27 @@
 {
   "network": "preprod",
-  "settings": null,
-  "hitos": null,
-  "transactions": {}
+  "settings": {
+    "policyId": "666529fc2cafa890f3cf0aca9e7809f2837f8d12a62d46d7f5d1c9b9",
+    "tokenName": "73657474696e6773",
+    "address": "addr_test1wpnx220u9jh63y8neu9v48ncp8egxludz2nz63kh7hgunwghezvel"
+  },
+  "hitos": {
+    "scriptHash": "c2167651fa4b47fc898994b949d3c56f40be05060f931734759b963e",
+    "address": "addr_test1wrppvaj3lf950lyf3x2tjjwnc4h5p0s9qc8ex9e5wkdev0scklgak",
+    "policyId": "c2167651fa4b47fc898994b949d3c56f40be05060f931734759b963e"
+  },
+  "transactions": {
+    "Settings launch": "da489f132708df036a8f9d4fb05b8388e5f2f04623c55f55f5114594471425bb",
+    "Open agreement": "7e4dd67cac5ffba7b1c39d7c8f7aee0fe6360d31df268b5f176c20287d9d1959",
+    "Withdraw milestone 1": "fb6daba4f13886f60d2301850d3e5616a8e8751041b38a8cef0e87af2fa9c423",
+    "Pause (2 of 3)": "027bc2c2053b7869efe36b65aa79dec6ed75bafc3cf17b9fb62f75ca821a9715",
+    "Resume (2 of 3)": "78eb41f41384f4b2d935792a536b1441285fa466c4338476b303a709010d1575",
+    "Open agreement (refunded)": "782d4c5588437cee69970e1015ed142d76b4c3ba1a0ef7f361f47503ca8d70bf",
+    "Pause before refund": "7cce758941399bc4b50fefdd61aae3dad071f2536ae393ebb7987e4a559c834f",
+    "Refund (2 of 3)": "c3f776f1afe3f7fc8875ba677c2cfb33939eb68e0eabe8acee08260a6e8b3f15"
+  },
+  "demo": {
+    "a": "82d10ff8152f14c3f5579b1f4a0f8af9d6c0ad90791cf3722d771948e9746269",
+    "b": "d938405d588c7c1cc397c2060aa7f714237ccdb367150ed8f7a5eb8e4d50229b"
+  }
 }
