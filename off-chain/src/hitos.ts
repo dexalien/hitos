@@ -375,4 +375,12 @@ export class HitosContract {
       { payer: this.wallet },
     );
   };
+
+  /**
+   * Re-open a transaction another party built and partly signed (its
+   * `partialTx`), so the next committee member can add their signature with
+   * `built.sign({ signers: [wallet] })` and submit it.
+   */
+  fromPartial = (partialTx: string): Promise<BuiltTx> =>
+    this.builder.fromCbor(partialTx.trim());
 }
