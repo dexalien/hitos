@@ -650,3 +650,9 @@ test open_without_seed_fails() fail {
   }
   run_open(tx)
 }
+
+// Shared test vector with off-chain/src/hitos.test.ts: both sides must derive
+// the same thread-token name from the same seed.
+test thread_token_name_vector() {
+  thread_token_name(t_seed) == #"2a43923f8b3f6029267ab794cbecbc510b6f862c80ce3bbb7f81085fbca0ad7f"
+}

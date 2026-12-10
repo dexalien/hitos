@@ -1,0 +1,378 @@
+import {
+  applyParamsToScript,
+  BuiltTx,
+  deserializeDatum,
+  guard,
+  mConStr,
+  mConStr0,
+  mConStr1,
+  mint,
+  NetworkInput,
+  output,
+  pubKeyAddress,
+  referenceInput,
+  resolveDataHash,
+  resolveScriptHash,
+  serializeAddressObj,
+  spend,
+  TxBuilder,
+  TxWallet,
+  UTxO,
+  validity,
+} from "@meshsdk/core";
+
+import {
+  findSettingsUtxo,
+  findValidator,
+  getBundledValidators,
+  GiftCardProvider,
+  LANGUAGE_VERSION,
+  SettingsRef,
+} from "./contract.js";
+import { bundledBlueprint } from "./blueprint.generated.js";
+
+// Off-chain bindings for the Hitos validator: optimistic milestone payments
+// with a dispute pause. One script is both the thread-token policy (mint) and
+// the agreement guard (spend), so the policy id is also the script hash of the
+// address. Framework-agnostic: safe to import in a browser frontend.
+
+export type Milestone = {
+  /** Lovelace released by this milestone. */
+  amount: bigint;
+  /** POSIX time in milliseconds from which the executor can withdraw it. */
+  unlockAt: number;
+};
+
+export type Status = "Active" | "Paused";
+
+/** Mirror of the on-chain `HitosDatum`. Key hashes are 28-byte hex. */
+export type Agreement = {
+  funder: string;
+  executor: string;
+  members: string[];
+  threshold: number;
+  milestones: Milestone[];
+  /** POSIX ms after which the funder can recover what is left. */
+  expireAt: number;
+  status: Status;
+};
+
+/** An agreement as it sits on chain: its UTxO, decoded datum and token. */
+export type AgreementUtxo = {
+  utxo: UTxO;
+  agreement: Agreement;
+  /** Hex asset name of the thread token. */
+  tokenName: string;
+};
+
+/** Spend redeemer indexes, in the order of the on-chain `Action` type. */
+const ACTION = { Withdraw: 0, Pause: 1, Resume: 2, Refund: 3, Expire: 4 } as const;
+export type Action = keyof typeof ACTION;
+
+// ------------------------------- data mapping ---------------------------------
+
+export function agreementToData(a: Agreement) {
+  return mConStr0([
+    a.funder,
+    a.executor,
+    a.members,
+    a.threshold,
+    a.milestones.map((m) => mConStr0([m.amount, m.unlockAt])),
+    a.expireAt,
+    a.status === "Active" ? mConStr0([]) : mConStr1([]),
+  ]);
+}
+
+type Json = {
+  constructor?: number | bigint;
+  fields?: Json[];
+  bytes?: string;
+  int?: number | bigint;
+  list?: Json[];
+};
+
+const int = (j: Json | undefined): bigint => BigInt(j?.int ?? NaN);
+
+export function agreementFromDatum(datumCbor: string): Agreement {
+  const json = deserializeDatum<Json>(datumCbor);
+  const f = json.fields ?? [];
+  if (Number(json.constructor) !== 0 || f.length !== 7) {
+    throw new Error("Not a Hitos datum");
+  }
+  return {
+    funder: f[0].bytes!,
+    executor: f[1].bytes!,
+    members: (f[2].list ?? []).map((m) => m.bytes!),
+    threshold: Number(int(f[3])),
+    milestones: (f[4].list ?? []).map((m) => ({
+      amount: int(m.fields?.[0]),
+      unlockAt: Number(int(m.fields?.[1])),
+    })),
+    expireAt: Number(int(f[5])),
+    status: Number(f[6].constructor) === 0 ? "Active" : "Paused",
+  };
+}
+
+/** `OutputReference` as Plutus data: Constr 0 [tx id bytes, index]. */
+function outRefData(txHash: string, outputIndex: number) {
+  return mConStr0([txHash, outputIndex]);
+}
+
+/**
+ * Thread-token name: blake2b-256 of the CBOR of the seed output reference,
+ * the same as `thread_token_name` on-chain.
+ */
+export function threadTokenName(txHash: string, outputIndex: number): string {
+  return resolveDataHash(outRefData(txHash, outputIndex));
+}
+
+export function remaining(a: Agreement): bigint {
+  return a.milestones.reduce((sum, m) => sum + m.amount, 0n);
+}
+
+// --------------------------------- contract ----------------------------------
+
+export type HitosContractInput = {
+  provider: GiftCardProvider;
+  network: NetworkInput;
+  /** The wallet that pays fees, gets the change and signs. */
+  wallet: TxWallet;
+  /** The Settings instance whose `pause_protocol` brakes every withdrawal. */
+  settings: SettingsRef;
+};
+
+export function getHitosValidator(): string {
+  if (bundledBlueprint === null) getBundledValidators(); // throws a clear error
+  return findValidator(bundledBlueprint!, "hitos.spend");
+}
+
+export class HitosContract {
+  private readonly provider: GiftCardProvider;
+  private readonly wallet: TxWallet;
+  private readonly settings: SettingsRef;
+  private readonly builder: TxBuilder;
+  /** The validator with the Settings parameters applied. */
+  readonly script: string;
+  /** Policy id of the thread tokens; also the hash of the agreements address. */
+  readonly policyId: string;
+  /** Address holding every agreement. */
+  readonly address: string;
+  private readonly networkId: 0 | 1;
+
+  constructor(input: HitosContractInput) {
+    this.provider = input.provider;
+    this.wallet = input.wallet;
+    this.settings = input.settings;
+    this.builder = new TxBuilder({ network: input.network, provider: input.provider });
+    this.networkId = input.network === "mainnet" ? 1 : 0;
+    this.script = applyParamsToScript(getHitosValidator(), [
+      input.settings.policyId,
+      input.settings.tokenName,
+    ]);
+    this.policyId = resolveScriptHash(this.script, LANGUAGE_VERSION);
+    this.address = this.builder.scriptAddress({
+      code: this.script,
+      version: LANGUAGE_VERSION,
+    });
+  }
+
+  /** Enterprise address of a payment key hash, on this network. */
+  keyAddress(keyHash: string): string {
+    return serializeAddressObj(pubKeyAddress(keyHash), this.networkId);
+  }
+
+  private get scriptInput() {
+    return { code: this.script, version: LANGUAGE_VERSION };
+  }
+
+  /** Every agreement at the script address that holds a thread token. */
+  listAgreements = async (): Promise<AgreementUtxo[]> => {
+    const utxos = await this.provider.fetchAddressUTxOs(this.address);
+    const found: AgreementUtxo[] = [];
+    for (const utxo of utxos) {
+      const token = utxo.output.amount.find(
+        (a) => a.unit.startsWith(this.policyId) && a.quantity === "1",
+      );
+      if (!token || !utxo.output.plutusData) continue;
+      try {
+        found.push({
+          utxo,
+          agreement: agreementFromDatum(utxo.output.plutusData),
+          tokenName: token.unit.slice(this.policyId.length),
+        });
+      } catch {
+        // Not a well-formed agreement: ignore it.
+      }
+    }
+    return found;
+  };
+
+  /** The agreement identified by its thread-token name, if still open. */
+  findAgreement = async (tokenName: string): Promise<AgreementUtxo | undefined> =>
+    (await this.listAgreements()).find((a) => a.tokenName === tokenName);
+
+  /**
+   * Fund a new agreement: mint its thread token and lock the sum of the
+   * milestones at the script address. Returns the built, UNSIGNED transaction
+   * and the thread-token name that identifies the agreement.
+   */
+  open = async (
+    agreement: Omit<Agreement, "status">,
+  ): Promise<{ built: BuiltTx; tokenName: string }> => {
+    const { utxos } = await this.builder.readPayer(this.wallet);
+    const seed = utxos[0];
+    if (seed === undefined) throw new Error("No UTxOs found in wallet");
+    const tokenName = threadTokenName(seed.txHash, seed.outputIndex);
+    const datum = agreementToData({ ...agreement, status: "Active" });
+    const built = await this.builder.build(
+      [
+        spend.pubKey({ utxo: seed, label: "seed" }),
+        mint.plutus({
+          script: this.scriptInput,
+          redeemer: {
+            data: mConStr0([outRefData(seed.txHash, seed.outputIndex)]),
+          },
+          assets: { [tokenName]: 1n },
+        }),
+        output({
+          address: this.address,
+          value: {
+            lovelace: remaining({ ...agreement, status: "Active" }),
+            [this.policyId + tokenName]: 1n,
+          },
+          datum: { type: "inline", data: datum },
+          label: "agreement",
+        }),
+      ],
+      { payer: this.wallet },
+    );
+    return { built, tokenName };
+  };
+
+  private spendPart(a: AgreementUtxo, action: Action) {
+    return spend.plutus({
+      utxo: a.utxo,
+      script: this.scriptInput,
+      redeemer: { data: mConStr(ACTION[action], []) },
+      label: "agreement",
+    });
+  }
+
+  private burnPart(a: AgreementUtxo) {
+    return mint.plutus({
+      script: this.scriptInput,
+      redeemer: { data: mConStr1([]) },
+      assets: { [a.tokenName]: -1n },
+    });
+  }
+
+  private continuation(a: AgreementUtxo, next: Agreement, lovelace: bigint) {
+    return output({
+      address: this.address,
+      value: { lovelace, [this.policyId + a.tokenName]: 1n },
+      datum: { type: "inline", data: agreementToData(next) },
+      label: "agreement",
+    });
+  }
+
+  private lovelaceOf(a: AgreementUtxo): bigint {
+    const l = a.utxo.output.amount.find((x) => x.unit === "lovelace");
+    return BigInt(l?.quantity ?? 0);
+  }
+
+  private async settingsRef() {
+    const utxo = await findSettingsUtxo(this.provider, this.settings);
+    if (utxo === undefined) {
+      throw new Error(
+        `Settings UTxO not found at ${this.settings.address}. ` +
+          "Launch the Settings instance first (`just settings-init`).",
+      );
+    }
+    return referenceInput({ utxo, label: "settings" });
+  }
+
+  /**
+   * The executor withdraws the next milestone. Valid from its `unlockAt`; the
+   * Settings UTxO is attached so the script can check the protocol brake.
+   */
+  withdraw = async (a: AgreementUtxo): Promise<BuiltTx> => {
+    const [milestone, ...rest] = a.agreement.milestones;
+    if (milestone === undefined) throw new Error("No milestone left");
+    if (milestone.unlockAt > Date.now()) {
+      throw new Error(
+        `Milestone not unlocked yet: unlocks at ${new Date(milestone.unlockAt).toISOString()}`,
+      );
+    }
+    const last = rest.length === 0;
+    return this.builder.build(
+      [
+        this.spendPart(a, "Withdraw"),
+        await this.settingsRef(),
+        output({
+          address: this.keyAddress(a.agreement.executor),
+          value: { lovelace: last ? this.lovelaceOf(a) : milestone.amount },
+          label: "tranche",
+        }),
+        last
+          ? this.burnPart(a)
+          : this.continuation(
+              a,
+              { ...a.agreement, milestones: rest },
+              this.lovelaceOf(a) - milestone.amount,
+            ),
+        guard.pubKey({ keyHash: a.agreement.executor }),
+        validity({ from: milestone.unlockAt }),
+      ],
+      { payer: this.wallet },
+    );
+  };
+
+  /** Committee members flip the status. `signers` are their key hashes. */
+  setStatus = async (
+    a: AgreementUtxo,
+    to: Status,
+    signers: string[],
+  ): Promise<BuiltTx> =>
+    this.builder.build(
+      [
+        this.spendPart(a, to === "Paused" ? "Pause" : "Resume"),
+        this.continuation(a, { ...a.agreement, status: to }, this.lovelaceOf(a)),
+        ...signers.map((keyHash) => guard.pubKey({ keyHash })),
+      ],
+      { payer: this.wallet },
+    );
+
+  /** Committee returns everything to the funder while the agreement is paused. */
+  refund = async (a: AgreementUtxo, signers: string[]): Promise<BuiltTx> =>
+    this.builder.build(
+      [
+        this.spendPart(a, "Refund"),
+        this.burnPart(a),
+        output({
+          address: this.keyAddress(a.agreement.funder),
+          value: { lovelace: this.lovelaceOf(a) },
+          label: "refund",
+        }),
+        ...signers.map((keyHash) => guard.pubKey({ keyHash })),
+      ],
+      { payer: this.wallet },
+    );
+
+  /** The funder recovers what is left once `expireAt` has passed. */
+  expire = async (a: AgreementUtxo): Promise<BuiltTx> => {
+    if (a.agreement.expireAt >= Date.now()) {
+      throw new Error(
+        `Agreement not expired yet: expires at ${new Date(a.agreement.expireAt).toISOString()}`,
+      );
+    }
+    return this.builder.build(
+      [
+        this.spendPart(a, "Expire"),
+        this.burnPart(a),
+        guard.pubKey({ keyHash: a.agreement.funder }),
+        validity({ from: a.agreement.expireAt + 1 }),
+      ],
+      { payer: this.wallet },
+    );
+  };
+}
