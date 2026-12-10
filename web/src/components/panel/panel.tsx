@@ -17,6 +17,7 @@ import {
   type Cip30,
 } from "@/lib/chain";
 import { explorer, isDeployed } from "@/lib/config";
+import { useMounted } from "@/lib/hooks";
 import { useT } from "@/lib/i18n";
 import { cn, short } from "@/lib/utils";
 import { AgreementRow, type RowAction } from "./agreement-row";
@@ -29,6 +30,8 @@ const lovelaceOf = (a: AgreementUtxo) =>
 
 export function Panel() {
   const { t } = useT();
+  // Dates depend on the clock and time zone of the browser: render rows only there.
+  const mounted = useMounted();
   const [now, setNow] = useState(() => Date.now());
   const [providerKey, setProviderKey] = useState("");
   const [draftKey, setDraftKey] = useState("");
@@ -203,8 +206,8 @@ export function Panel() {
         ) : null}
 
         <ul className="mt-5">
-          {rows.length === 0 ? <li className="py-13 text-ink-soft">{t.panel.empty}</li> : null}
-          {rows.map((r) => (
+          {mounted && rows.length === 0 ? <li className="py-13 text-ink-soft">{t.panel.empty}</li> : null}
+          {(mounted ? rows : []).map((r) => (
             <AgreementRow
               key={r.key}
               tokenName={r.tokenName}
