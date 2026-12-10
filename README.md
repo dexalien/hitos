@@ -184,3 +184,7 @@ To deploy your own instance: put `MNEMONIC` and `DEMETER_API_KEY` in `off-chain/
 | 10 Dec 14:48 | feat(off-chain): Hitos transaction builders and devnet end-to-end test |
 | 10 Dec 15:58 | feat(off-chain): reopen a partially signed transaction for committee co-signing |
 | 10 Dec 15:58 | feat(web): landing, docs and agreements panel |
+
+## Licence
+
+[MIT](LICENSE).
