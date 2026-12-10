@@ -39,6 +39,14 @@ frontend: build-off-chain
     @echo '{{BOLD + CYAN}}▶ web · dev server · Next.js{{NORMAL}}'
     cd web && npm install --no-fund --no-audit && npm run dev
 
+# --- Preprod deploy ---
+# Launches Settings (once), records the Hitos address and policy ID in
+# deployments/preprod.json and runs one demo agreement through its lifecycle.
+# Needs MNEMONIC and DEMETER_API_KEY in off-chain/.env.local.
+deploy-preprod: build-off-chain
+    @echo '{{BOLD + CYAN}}▶ preprod · deploy · MeshJS{{NORMAL}}'
+    cd off-chain && npx tsx src/deploy-preprod.ts --demo
+
 # --- Aggregate tasks ---
 build: build-on-chain build-off-chain
     @echo '{{BOLD + GREEN}}✓ Build complete{{NORMAL}}'
