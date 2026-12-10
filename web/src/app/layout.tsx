@@ -9,6 +9,7 @@ const sans = IBM_Plex_Sans({ variable: "--font-plex", subsets: ["latin"], weight
 const mono = IBM_Plex_Mono({ variable: "--font-plex-mono", subsets: ["latin"], weight: ["400", "500"] });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://hitos-ten.vercel.app"),
   title: { default: en.meta.title, template: "%s · Hitos" },
   description: en.meta.description,
 };
