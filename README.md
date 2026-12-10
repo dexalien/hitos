@@ -84,16 +84,20 @@ Hitos is optimistic: money moves on its own by default, and a small committee ho
 
 ## How a payment moves
 
-<p align="center">
-  <img src="docs/media/how-it-works.png" alt="Diagram from the live app: Funder, Executor, Committee and Settings connected to the Hitos script. Step 4, the protocol-wide brake, is highlighted in amber." width="725" />
-</p>
+```mermaid
+flowchart LR
+  F["Funder"] -->|"1 · Open<br/>budget + thread token"| H(["Hitos script<br/>one UTxO per agreement"])
+  H -->|"2 · Withdraw<br/>tranche on its date"| E["Executor"]
+  C["Committee<br/>2 of 3 members"] -->|"3 · Pause, Resume"| H
+  S["Settings<br/>ContractsLibrary"] -.->|"4 · Brake<br/>read as reference input"| H
+  H -.->|"5 · Refund or Expire<br/>what is left"| F
+```
 
 1. **Open.** The funder spends a seed UTxO; the validator mints a thread token named after it and requires it to arrive at the script address with a well-formed datum and enough ADA for every milestone.
 2. **Withdraw.** Once the next milestone's date is at or before the transaction's lower validity bound, the executor takes that tranche. The rest stays at the script with the same token and the datum minus that milestone. On the last milestone the token is burned.
-3. **Pause.** Two of three committee members sign; the status changes from Active to Paused and nothing else may change. Withdrawals now fail.
+3. **Pause and resume.** Two of three committee members sign; the status changes from Active to Paused, or back, and nothing else may change. While paused, withdrawals fail.
 4. **Brake.** The Settings flag `pause_protocol`, read as a reference input, stops withdrawals on every agreement at once.
-5. **Resume or refund.** Two members either set the status back to Active, or send everything left to the funder and burn the token.
-6. **Expire.** If nobody acts, the funder recovers what is left after the expiry date.
+5. **Refund or expire.** While paused, two members can send everything left to the funder. If nobody acts, the funder recovers what is left after the expiry date. Either way the thread token is burned.
 
 ## Guardrails
 
