@@ -232,7 +232,21 @@ export const es: Dict = {
       expires: "Vence el",
       submit: "Fondear acuerdo",
     },
-    tx: { building: "Armando…", signing: "Esperando a la billetera…", sent: "Enviada", view: "Ver en Cardanoscan" },
+    tx: {
+      building: "Armando…",
+      signing: "Esperando a la billetera…",
+      sent: "Enviada",
+      view: "Ver en Cardanoscan",
+      errors: {
+        declined: "Cancelaste la firma en la billetera. No se envió nada.",
+        refused: "La billetera no permitió la conexión. Aprobá Hitos en la billetera y probá de nuevo.",
+        account: "La billetera cambió de cuenta. Volvé a conectarla y reintentá.",
+        build: "No se pudo armar la transacción.",
+        submit: "La red rechazó la transacción.",
+        read: "No se pudieron leer los acuerdos de preprod ahora. Probá de nuevo en un momento.",
+        unknown: "Algo salió mal.",
+      },
+    },
     history: {
       title: "Historial on-chain",
       loading: "Leyendo la cadena…",

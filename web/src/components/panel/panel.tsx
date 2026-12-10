@@ -20,11 +20,19 @@ import { explorer, isDeployed } from "@/lib/config";
 import { useMounted } from "@/lib/hooks";
 import { useT } from "@/lib/i18n";
 import { cn, short } from "@/lib/utils";
+import { explainError, type ErrorKind, type Stage } from "@/lib/wallet-errors";
 import { AgreementRow, type RowAction } from "./agreement-row";
 import { Story } from "./story";
 import { Tour } from "./tour";
 
-type TxState = { phase: "building" | "signing" | "sent" | "error"; hash?: string; error?: string; partial?: string };
+type TxState = {
+  phase: "building" | "signing" | "sent" | "error";
+  hash?: string;
+  error?: { kind: ErrorKind; detail: string };
+  partial?: string;
+};
+
+const failed = (e: unknown, stage: Stage): TxState => ({ phase: "error", error: explainError(e, stage) });
 
 const lovelaceOf = (a: AgreementUtxo) =>
   BigInt(a.utxo.output.amount.find((x) => x.unit === "lovelace")?.quantity ?? 0);
@@ -64,7 +72,7 @@ export function Panel() {
       const c = await makeContract(providerKey, wallet);
       setAgreements(await c.listAgreements());
     } catch (e) {
-      setTx({ phase: "error", error: (e as Error).message });
+      setTx(failed(e, "read"));
     }
   }, [live, providerKey, wallet]);
 
@@ -73,9 +81,13 @@ export function Panel() {
   }, [refresh]);
 
   const connect = async (id: string) => {
-    const api = await enableWallet(id);
-    setWallet(api);
-    setMe(paymentKeyHash(await api.getChangeAddress()));
+    try {
+      const api = await enableWallet(id);
+      setMe(paymentKeyHash(await api.getChangeAddress()));
+      setWallet(api);
+    } catch (e) {
+      setTx(failed(e, "enable"));
+    }
   };
 
   const saveKey = () => {
@@ -86,20 +98,23 @@ export function Panel() {
   /** Sign with the connected wallet and submit, or hand back a partial for a co-signer. */
   const run = async (build: () => Promise<BuiltTx>, opts: { partial?: boolean } = {}) => {
     if (!wallet) return;
+    let stage: Stage = "build";
     try {
       setTx({ phase: "building" });
       const built = await build();
+      stage = "sign";
       setTx({ phase: "signing" });
       await built.sign({ signers: [wallet as never] });
       if (opts.partial) {
         setTx({ phase: "sent", partial: built.partialTx });
         return;
       }
+      stage = "submit";
       await built.submit();
       setTx({ phase: "sent", hash: built.txHash });
       setTimeout(() => void refresh(), 20_000);
     } catch (e) {
-      setTx({ phase: "error", error: (e as Error).message });
+      setTx(failed(e, stage));
     }
   };
 
@@ -108,8 +123,10 @@ export function Panel() {
       setCosignFor({ a, action });
       return;
     }
-    const c = await makeContract(providerKey, wallet);
-    await run(() => (action === "withdraw" ? c.withdraw(a) : c.expire(a)));
+    await run(async () => {
+      const c = await makeContract(providerKey, wallet);
+      return action === "withdraw" ? c.withdraw(a) : c.expire(a);
+    });
   };
 
   const rows = useMemo(() => {
@@ -215,15 +232,16 @@ export function Panel() {
             me={me}
             onCancel={() => setCosignFor(null)}
             onBuild={async (second) => {
-              const c = await makeContract(providerKey, wallet);
               const signers = [me, second];
               const { a, action } = cosignFor;
               setCosignFor(null);
               await run(
-                () =>
-                  action === "refund"
+                async () => {
+                  const c = await makeContract(providerKey, wallet);
+                  return action === "refund"
                     ? c.refund(a, signers)
-                    : c.setStatus(a, action === "pause" ? "Paused" : "Active", signers),
+                    : c.setStatus(a, action === "pause" ? "Paused" : "Active", signers);
+                },
                 { partial: true },
               );
             }}
@@ -258,9 +276,11 @@ export function Panel() {
                   me={me}
                   onCancel={() => setShowOpen(false)}
                   onSubmit={async (input) => {
-                    const c = await makeContract(providerKey, wallet);
                     setShowOpen(false);
-                    await run(async () => (await c.open(input)).built);
+                    await run(async () => {
+                      const c = await makeContract(providerKey, wallet);
+                      return (await c.open(input)).built;
+                    });
                   }}
                 />
               ) : (
@@ -272,8 +292,7 @@ export function Panel() {
             </div>
             <CosignFinish
               onSign={async (partial) => {
-                const c = await makeContract(providerKey, wallet);
-                await run(() => c.fromPartial(partial));
+                await run(async () => (await makeContract(providerKey, wallet)).fromPartial(partial));
               }}
             />
           </div>
@@ -290,14 +309,21 @@ function TxBanner({ tx, onClose }: { tx: TxState; onClose: () => void }) {
     <div
       className={cn(
         "mt-5 flex items-start justify-between gap-5 rounded-2xl border p-5 text-sm",
-        tx.phase === "error" ? "border-danger/50 text-danger" : "border-line",
+        tx.phase === "error" && tx.error?.kind !== "declined" ? "border-danger/50 text-danger" : "border-line",
       )}
       role="status"
     >
       <div className="min-w-0 flex-1">
         {tx.phase === "building" ? t.panel.tx.building : null}
         {tx.phase === "signing" ? t.panel.tx.signing : null}
-        {tx.phase === "error" ? <span className="break-words font-mono text-xs">{tx.error}</span> : null}
+        {tx.phase === "error" && tx.error ? (
+          <div>
+            <p>{t.panel.tx.errors[tx.error.kind]}</p>
+            {tx.error.detail && tx.error.kind !== "declined" ? (
+              <p className="mt-2 break-words font-mono text-xs opacity-80">{tx.error.detail}</p>
+            ) : null}
+          </div>
+        ) : null}
         {tx.phase === "sent" && tx.hash ? (
           <a href={explorer.tx(tx.hash)} className="inline-flex items-center gap-2 text-accent">
             {t.panel.tx.sent} · <span className="font-mono">{short(tx.hash)}</span>

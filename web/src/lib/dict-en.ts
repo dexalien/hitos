@@ -230,7 +230,21 @@ export const en = {
       expires: "Expires at",
       submit: "Fund agreement",
     },
-    tx: { building: "Building…", signing: "Waiting for the wallet…", sent: "Submitted", view: "View on Cardanoscan" },
+    tx: {
+      building: "Building…",
+      signing: "Waiting for the wallet…",
+      sent: "Submitted",
+      view: "View on Cardanoscan",
+      errors: {
+        declined: "You cancelled the signature in your wallet. Nothing was sent.",
+        refused: "The wallet did not allow the connection. Approve Hitos in your wallet and try again.",
+        account: "The wallet switched accounts. Connect it again and retry.",
+        build: "The transaction could not be built.",
+        submit: "The network rejected the transaction.",
+        read: "Could not read the agreements from preprod right now. Try again in a moment.",
+        unknown: "Something went wrong.",
+      },
+    },
     history: {
       title: "On-chain history",
       loading: "Reading the chain…",

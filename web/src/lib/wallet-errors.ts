@@ -1,0 +1,56 @@
+/**
+ * CIP-30 wallets reject with plain objects such as `{ code: 2, info: "user declined" }`,
+ * not with `Error`, so `(e as Error).message` is empty. This turns any rejection into a
+ * kind the UI can explain plus the raw detail for whoever is debugging.
+ */
+
+/** Where in the flow the error happened; the same CIP-30 code means different things per step. */
+export type Stage = "enable" | "read" | "build" | "sign" | "submit";
+
+export type ErrorKind = "declined" | "refused" | "account" | "build" | "submit" | "read" | "unknown";
+
+export type ExplainedError = { kind: ErrorKind; detail: string };
+
+const DECLINED = /user (has )?(declined|rejected|cancel+ed|denied)|declined|cancel+ed by user|rejected by user/i;
+
+function pickCode(e: unknown, text: string): number | undefined {
+  if (e && typeof e === "object" && typeof (e as { code?: unknown }).code === "number") {
+    return (e as { code: number }).code;
+  }
+  // Libraries sometimes wrap the wallet object inside a message: `... {"code":2,"info":"..."}`.
+  const m = text.match(/"code"\s*:\s*(-?\d+)/);
+  return m ? Number(m[1]) : undefined;
+}
+
+function pickText(e: unknown): string {
+  if (typeof e === "string") return e;
+  if (e && typeof e === "object") {
+    const o = e as { info?: unknown; message?: unknown; cause?: unknown };
+    if (typeof o.info === "string" && o.info) return o.info;
+    if (typeof o.message === "string" && o.message) return o.message;
+    if (o.cause) return pickText(o.cause);
+    try {
+      const json = JSON.stringify(e);
+      if (json && json !== "{}") return json;
+    } catch {
+      // circular objects: fall through
+    }
+  }
+  return e == null || typeof e === "object" ? "" : String(e);
+}
+
+export function explainError(e: unknown, stage: Stage): ExplainedError {
+  const detail = pickText(e).slice(0, 400);
+  const code = pickCode(e, detail);
+
+  // APIError codes are negative and shared by every call.
+  if (code === -4) return { kind: "account", detail };
+  if (stage === "enable" && (code === -3 || DECLINED.test(detail))) return { kind: "refused", detail };
+  // TxSignError.UserDeclined is 2; some wallets answer with APIError.Refused (-3) instead.
+  if (stage === "sign" && (code === 2 || code === -3 || DECLINED.test(detail))) return { kind: "declined", detail };
+  if (DECLINED.test(detail)) return { kind: stage === "enable" ? "refused" : "declined", detail };
+  if (stage === "submit") return { kind: "submit", detail };
+  if (stage === "build") return { kind: "build", detail };
+  if (stage === "read") return { kind: "read", detail };
+  return { kind: "unknown", detail };
+}
