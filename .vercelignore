@@ -1,0 +1,11 @@
+# Never upload secrets.
+**/.env
+**/.env.*
+!web/.env.example
+# Dependencies and build output are rebuilt on Vercel.
+**/node_modules
+**/.next
+**/dist
+**/.vercel
+on-chain/build
+devnet

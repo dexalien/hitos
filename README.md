@@ -8,7 +8,8 @@ Built on Cardano preprod at the Cardano DevX Hackathon (10–13 Dec 2026), scaff
 
 | | |
 |---|---|
-| Run the app | `just frontend` → http://localhost:3000 (read-only sample without a wallet) |
+| Live app | https://hitos-ten.vercel.app (preprod; read-only sample without a wallet) |
+| Run it locally | `just frontend` → http://localhost:3000 (read-only sample without a wallet) |
 | Example agreement | [`7e4dd67cac5ffba7…`](https://preprod.cardanoscan.io/transaction/7e4dd67cac5ffba7b1c39d7c8f7aee0fe6360d31df268b5f176c20287d9d1959) opened, withdrawn, paused and resumed on preprod |
 | Docs in the app | `/docs`: actions, attacks, ContractsLibrary usage, deployment, scope |
 
