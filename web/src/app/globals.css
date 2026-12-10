@@ -1,0 +1,116 @@
+@import "tailwindcss";
+
+/*
+  Hitos visual system.
+  Feeling: calm certainty. Money moves on its own, and a hand is ready to stop it.
+  60% cold near-black canvas · 30% warm ink and surfaces · 10% mint, reserved for
+  the one primary action per view. Amber only means "paused".
+  Spacing scale: 4 · 8 · 12 · 20 · 32 · 52 · 84 · 136.
+*/
+@theme {
+  --color-canvas: oklch(0.155 0.012 250);
+  --color-surface: oklch(0.19 0.014 250);
+  --color-wash: oklch(0.235 0.016 250);
+  --color-line: oklch(0.3 0.016 250);
+  --color-ink: oklch(0.965 0.008 85);
+  --color-ink-soft: oklch(0.72 0.014 250);
+  --color-accent: oklch(0.86 0.13 168);
+  --color-accent-deep: oklch(0.76 0.13 168);
+  --color-pause: oklch(0.82 0.14 75);
+  --color-ok: oklch(0.84 0.12 150);
+  --color-danger: oklch(0.72 0.15 25);
+
+  --font-sans: var(--font-plex), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-schibsted), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+
+  --ease-soft: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --animate-rise: rise 0.7s var(--ease-soft) both;
+  --animate-marquee: marquee 42s linear infinite;
+
+  --spacing-13: 3.25rem;
+  --spacing-21: 5.25rem;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* Progress bar of the diagram steps. */
+@keyframes fill {
+  from {
+    width: 0%;
+  }
+  to {
+    width: 100%;
+  }
+}
+
+html {
+  color-scheme: dark;
+  background: var(--color-canvas);
+}
+
+body {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+::selection {
+  background: var(--color-accent);
+  color: var(--color-canvas);
+}
+
+/* Night sky behind the milestone line. */
+.sky {
+  background:
+    radial-gradient(80% 50% at 78% 70%, oklch(0.86 0.13 168 / 0.16), transparent 62%),
+    radial-gradient(55% 40% at 12% 90%, oklch(0.55 0.12 260 / 0.22), transparent 70%),
+    linear-gradient(180deg, oklch(0.12 0.012 250) 0%, oklch(0.155 0.012 250) 55%, oklch(0.17 0.02 220) 100%);
+}
+
+/* Big titles: heavy and tight. */
+.display {
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 0.95;
+  padding-bottom: 0.08em;
+}
+
+/* Labels and data: mono, small, spaced. */
+.label {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.dots {
+  background-image: radial-gradient(circle at 1px 1px, oklch(0.965 0.008 85 / 0.07) 1px, transparent 0);
+  background-size: 22px 22px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

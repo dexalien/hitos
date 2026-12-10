@@ -33,6 +33,12 @@ test-integration:
     @echo '{{BOLD + CYAN}}▶ devnet · integration test · Yaci DevKit{{NORMAL}}'
     @just -f devnet/Justfile test
 
+# --- Frontend (Next.js) ---
+# Builds the off-chain library it imports, then serves the app on http://localhost:3000.
+frontend: build-off-chain
+    @echo '{{BOLD + CYAN}}▶ web · dev server · Next.js{{NORMAL}}'
+    cd web && npm install --no-fund --no-audit && npm run dev
+
 # --- Aggregate tasks ---
 build: build-on-chain build-off-chain
     @echo '{{BOLD + GREEN}}✓ Build complete{{NORMAL}}'

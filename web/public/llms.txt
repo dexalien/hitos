@@ -1,0 +1,10 @@
+# Hitos
+
+> Optimistic milestone payments on Cardano. A funder locks a budget split into dated milestones; the executor withdraws each tranche once its date passes; a 2-of-3 committee can pause, resume or refund; a protocol-wide Settings flag can stop every withdrawal.
+
+- Network: preprod
+- On-chain: Aiken, one validator with mint (thread token) and spend handlers, built on ContractsLibrary (Settings, smart_wallet members_signed)
+- Off-chain: MeshJS 2 TxBuilder
+- Docs: /docs
+- App: /app (read-only sample without a wallet)
+- Source: https://github.com/dexalien/hitos

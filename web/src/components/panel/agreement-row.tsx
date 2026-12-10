@@ -1,0 +1,156 @@
+"use client";
+
+import { ArrowUpRight } from "lucide-react";
+import type { Agreement } from "@/lib/chain";
+import { explorer, preprod } from "@/lib/config";
+import { useT } from "@/lib/i18n";
+import { cn, short } from "@/lib/utils";
+
+export type RowAction = "withdraw" | "pause" | "resume" | "refund" | "expire";
+
+/** Which actions the connected key can take on this agreement right now. */
+export function actionsFor(a: Agreement, me: string | null, now: number): RowAction[] {
+  if (!me) return [];
+  const out: RowAction[] = [];
+  const next = a.milestones[0];
+  if (me === a.executor && a.status === "Active" && next && next.unlockAt <= now) out.push("withdraw");
+  if (a.members.includes(me)) out.push(...(a.status === "Active" ? (["pause"] as const) : (["resume", "refund"] as const)));
+  if (me === a.funder && a.expireAt < now) out.push("expire");
+  return out;
+}
+
+/** One agreement: status, its milestone line, the parties and what the viewer can do. */
+export function AgreementRow({
+  tokenName,
+  agreement: a,
+  lovelace,
+  me,
+  now,
+  onAction,
+  busy,
+}: {
+  tokenName: string;
+  agreement: Agreement;
+  lovelace: bigint;
+  me: string | null;
+  now: number;
+  onAction?: (action: RowAction) => void;
+  busy?: boolean;
+}) {
+  const { t, fmt } = useT();
+  const paused = a.status === "Paused";
+  const actions = onAction ? actionsFor(a, me, now) : [];
+  const unit = preprod.hitos ? preprod.hitos.policyId + tokenName : null;
+
+  const who = (key: string) => (
+    <span className={cn("font-mono text-xs", key === me ? "text-accent" : "text-ink-soft")}>
+      {short(key, 6, 4)}
+      {key === me ? ` · ${t.panel.you}` : ""}
+    </span>
+  );
+
+  return (
+    <li className="border-b border-line py-8">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <span
+            className={cn(
+              "label rounded-full px-2.5 py-1",
+              paused ? "bg-pause/15 text-pause" : "bg-accent/15 text-accent",
+            )}
+          >
+            {t.panel.status[a.status]}
+          </span>
+          <span className="font-mono text-xs text-ink-soft">
+            {t.panel.fields.token}{" "}
+            {unit ? (
+              <a href={explorer.policy(preprod.hitos!.policyId)} className="inline-flex items-center gap-1 text-ink hover:text-accent">
+                {short(tokenName)}
+                <ArrowUpRight className="size-3" aria-hidden />
+              </a>
+            ) : (
+              <span className="text-ink">{short(tokenName)}</span>
+            )}
+          </span>
+        </div>
+        <span className="font-mono text-2xl">{fmt.ada(lovelace)}</span>
+      </div>
+
+      {/* Milestone line: what is left, the next one highlighted. */}
+      <ol className="mt-6 flex items-center gap-0" aria-label={t.panel.fields.milestones}>
+        {a.milestones.map((m, i) => {
+          const isNext = i === 0;
+          const unlocked = m.unlockAt <= now;
+          return (
+            <li key={i} className="flex min-w-0 flex-1 items-center">
+              <div className="flex min-w-0 flex-col items-start gap-2">
+                <span
+                  className={cn(
+                    "size-3.5 rounded-full border-2",
+                    isNext && paused
+                      ? "border-pause bg-pause"
+                      : isNext && unlocked
+                        ? "border-accent bg-accent"
+                        : isNext
+                          ? "border-accent"
+                          : "border-line",
+                  )}
+                />
+                <span className="font-mono text-xs text-ink">{fmt.ada(m.amount)}</span>
+                <span className="text-[11px] text-ink-soft" title={fmt.date(m.unlockAt)}>
+                  <span className="sm:hidden">{fmt.day(m.unlockAt)}</span>
+                  <span className="hidden sm:inline">{fmt.date(m.unlockAt)}</span>
+                </span>
+              </div>
+              {i < a.milestones.length - 1 ? <span className="mx-3 mb-10 h-px flex-1 bg-line" /> : null}
+            </li>
+          );
+        })}
+      </ol>
+
+      <dl className="mt-6 grid gap-x-8 gap-y-2 text-sm sm:grid-cols-2 lg:grid-cols-4">
+        <div className="flex justify-between gap-3 border-t border-line pt-2 sm:block">
+          <dt className="label text-ink-soft">{t.panel.fields.funder}</dt>
+          <dd className="sm:mt-1">{who(a.funder)}</dd>
+        </div>
+        <div className="flex justify-between gap-3 border-t border-line pt-2 sm:block">
+          <dt className="label text-ink-soft">{t.panel.fields.executor}</dt>
+          <dd className="sm:mt-1">{who(a.executor)}</dd>
+        </div>
+        <div className="flex justify-between gap-3 border-t border-line pt-2 sm:block">
+          <dt className="label text-ink-soft">
+            {t.panel.fields.committee} · {a.threshold}/{a.members.length}
+          </dt>
+          <dd className="flex flex-wrap gap-x-2 sm:mt-1">{a.members.map((m) => <span key={m}>{who(m)}</span>)}</dd>
+        </div>
+        <div className="flex justify-between gap-3 border-t border-line pt-2 sm:block">
+          <dt className="label text-ink-soft">{t.panel.fields.expires}</dt>
+          <dd className="font-mono text-xs text-ink-soft sm:mt-1">{fmt.date(a.expireAt)}</dd>
+        </div>
+      </dl>
+
+      {actions.length > 0 ? (
+        <div className="mt-6 flex flex-wrap gap-3">
+          {actions.map((act) => (
+            <button
+              key={act}
+              type="button"
+              disabled={busy}
+              onClick={() => onAction?.(act)}
+              className={cn(
+                "inline-flex min-h-11 items-center rounded-full px-5 text-sm font-medium transition-colors duration-200 ease-soft disabled:opacity-40",
+                act === "withdraw" || act === "resume"
+                  ? "bg-accent text-canvas hover:bg-accent-deep"
+                  : act === "pause"
+                    ? "border border-pause/60 text-pause hover:bg-pause/10"
+                    : "border border-line text-ink hover:border-ink-soft",
+              )}
+            >
+              {t.panel.actions[act]}
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </li>
+  );
+}
