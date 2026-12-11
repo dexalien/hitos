@@ -10,7 +10,7 @@ const mono = IBM_Plex_Mono({ variable: "--font-plex-mono", subsets: ["latin"], w
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://hitos-ten.vercel.app"),
-  title: { default: en.meta.title, template: "%s · Hitos" },
+  title: { default: en.meta.title, template: "Hitos · %s" },
   description: en.meta.description,
 };
 
