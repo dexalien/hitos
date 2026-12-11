@@ -206,7 +206,7 @@ The CIP-57 blueprint is the only interface between on-chain and off-chain: the o
 6. For a committee action, the first member presses **Pause**, picks the second member and signs, then copies the partially signed transaction to them. The second member pastes it under **Co-sign a transaction**, signs and submits.
 
 <p align="center">
-  <img src="docs/media/app.png" alt="The agreements panel reading preprod with no wallet: an active agreement with 5 ADA left, and a 12 ADA agreement whose executor is an AI agent, paused by the committee, with a note that the validator rejects its withdrawals while paused." width="820" />
+  <img src="docs/media/app.png" alt="The agreements panel reading preprod with no wallet. Three agreement cards, each with its state, amount and milestone line on the left and what happens next on the right: an active 5 ADA agreement whose next milestone unlocks in 29 days; a 12 ADA agreement whose executor is an AI agent, paused by the committee, so the validator rejects its withdrawals; and an agreement opened from the app with a browser wallet, whose milestone is due now." width="820" />
 </p>
 
 | Screen | Address | What it is for |
