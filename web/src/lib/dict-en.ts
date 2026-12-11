@@ -259,6 +259,7 @@ export const en = {
       waiting: "Waiting for preprod to include it, usually under a minute…",
       confirmed: "On chain. The agreement is highlighted below.",
       slow: "Still not visible here; check Cardanoscan.",
+      technical: "Technical details",
       errors: {
         declined: "You cancelled the signature in your wallet. Nothing was sent.",
         refused: "The wallet did not allow the connection. Approve Hitos in your wallet and try again.",
@@ -266,8 +267,8 @@ export const en = {
         signer: "The connected account is not one the transaction is waiting for. Nothing was signed. Switch accounts in your wallet and connect again.",
         unsigned: "Your wallet did not add a signature, often because it has not caught up with a recent transaction. Nothing was sent. Wait a minute and try again.",
         network: "Your wallet is on mainnet. Hitos runs on preprod: switch the wallet to the preprod testnet and connect again.",
-        build: "The transaction could not be built.",
-        submit: "The network rejected the transaction.",
+        build: "The transaction could not be built. Refresh and try again; if it repeats, check the provider key.",
+        submit: "The network rejected the transaction. Wait a few seconds, refresh and try again.",
         read: "Could not read the agreements from preprod right now. Try again in a moment.",
         unknown: "Something went wrong.",
       },

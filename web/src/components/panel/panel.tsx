@@ -460,7 +460,7 @@ export function Panel() {
                   aria-selected={view === v}
                   onClick={() => setView(v)}
                   className={cn(
-                    "label min-h-9 whitespace-nowrap rounded-full px-3 transition-colors duration-200 ease-soft sm:px-4",
+                    "label min-h-11 whitespace-nowrap rounded-full px-3 transition-colors duration-200 ease-soft sm:px-4",
                     view === v
                       ? "bg-ink text-canvas"
                       : "text-ink-soft hover:text-ink",
@@ -664,7 +664,10 @@ function TxBanner({
           <div>
             <p>{t.panel.tx.errors[tx.error.kind]}</p>
             {tx.error.detail && tx.error.kind !== "declined" ? (
-              <p className="mt-2 break-words font-mono text-xs opacity-80">{tx.error.detail}</p>
+              <details className="mt-2">
+                <summary className="cursor-pointer text-xs opacity-80">{t.panel.tx.technical}</summary>
+                <p className="mt-2 break-words font-mono text-xs opacity-80">{tx.error.detail}</p>
+              </details>
             ) : null}
           </div>
         ) : null}

@@ -248,6 +248,7 @@ export const es: Dict = {
       waiting: "Esperando que preprod la incluya, suele tardar menos de un minuto…",
       confirmed: "En la cadena. El acuerdo está resaltado abajo.",
       slow: "Todavía no se ve acá; revisá Cardanoscan.",
+      technical: "Detalle técnico",
       errors: {
         declined: "Cancelaste la firma en la billetera. No se envió nada.",
         refused: "La billetera no permitió la conexión. Aprobá Hitos en la billetera y probá de nuevo.",
@@ -255,8 +256,8 @@ export const es: Dict = {
         signer: "La cuenta conectada no es una de las que la transacción espera. No se firmó nada. Cambiá de cuenta en tu billetera y conectá de nuevo.",
         unsigned: "Tu billetera no agregó la firma, muchas veces porque todavía no se puso al día con una transacción reciente. No se envió nada. Esperá un minuto y probá de nuevo.",
         network: "Tu billetera está en mainnet. Hitos funciona en preprod: cambiá la billetera a la testnet preprod y conectala de nuevo.",
-        build: "No se pudo armar la transacción.",
-        submit: "La red rechazó la transacción.",
+        build: "No se pudo armar la transacción. Recargá y probá de nuevo; si se repite, revisá la clave del proveedor.",
+        submit: "La red rechazó la transacción. Esperá unos segundos, recargá y probá de nuevo.",
         read: "No se pudieron leer los acuerdos de preprod ahora. Probá de nuevo en un momento.",
         unknown: "Algo salió mal.",
       },
