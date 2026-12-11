@@ -194,6 +194,7 @@ The CIP-57 blueprint is the only interface between on-chain and off-chain: the o
 | [`web/`](web/) | The web app: landing, docs and agreements panel |
 | [`deployments/preprod.json`](deployments/preprod.json) | Every preprod identifier and transaction |
 | [`spec/hitos.md`](spec/hitos.md) | Protocol specification |
+| [`docs/devex-notes.md`](docs/devex-notes.md) | Developer-experience notes: what worked, where we got stuck, and a suggestion for each |
 
 ## Try it
 
@@ -267,6 +268,7 @@ The protocol runs on preprod today, and it moves to mainnet only after an indepe
 | 2 · Guarded launch | Settings and Hitos on mainnet, with the protocol brake key on a hardware wallet instead of a test mnemonic, and small agreements only | the brake key is offline and every launch transaction is listed here, as preprod is today |
 | 3 · First users | Grant programs and DAO treasuries that pay builders in milestones, and teams that pay agents per job | real agreements open, with their history readable in the app |
 | 4 · Scale | Stablecoin milestones, an indexer for agreements and a committee service for parties without their own | the items in [What comes next](#what-comes-next) are shipped |
+| 5 · Contribute back | Propose Hitos to ContractsLibrary as a building block for milestone payments: specification, Aiken validator, MeshJS builders and tests, in the library's layout | a pull request is open in the ContractsLibrary repository |
 
 Apart from fixes the audit calls for, moving to mainnet changes the network and the keys, not the protocol: the contract, the off-chain code and the app shown here are what ships.
 
