@@ -10,6 +10,8 @@ import {
   initialProviderKey,
   installedWallets,
   makeContract,
+  readProtocol,
+  type ProtocolState,
   paymentKeyHash,
   PROVIDER_STORAGE,
   sampleAgreements,
@@ -49,6 +51,7 @@ export function Panel() {
   const [me, setMe] = useState<string | null>(null);
   const [agreements, setAgreements] = useState<AgreementUtxo[] | null>(null);
   const [tx, setTx] = useState<TxState | null>(null);
+  const [protocol, setProtocol] = useState<ProtocolState | null>(null);
   const [cosignFor, setCosignFor] = useState<{ a: AgreementUtxo; action: RowAction } | null>(null);
   const [showOpen, setShowOpen] = useState(false);
   const [view, setView] = useState<"live" | "sample" | "story">("live");
@@ -68,6 +71,10 @@ export function Panel() {
 
   const refresh = useCallback(async () => {
     if (!live) return;
+    // The brake is shown on its own: if Settings cannot be read, the list still loads.
+    readProtocol()
+      .then(setProtocol)
+      .catch(() => setProtocol(null));
     try {
       const c = await makeContract(providerKey, wallet);
       setAgreements(await c.listAgreements());
@@ -227,6 +234,8 @@ export function Panel() {
         </div>
 
 
+        {live && protocol ? <BrakeBanner protocol={protocol} /> : null}
+
         {tx ? <TxBanner tx={tx} onClose={() => setTx(null)} /> : null}
 
         {cosignFor && wallet && me ? (
@@ -266,6 +275,7 @@ export function Panel() {
               now={now}
               busy={tx?.phase === "building" || tx?.phase === "signing"}
               live={live && Boolean(r.utxo)}
+              protocolPaused={live && protocol?.paused === true}
               onAction={canSign && r.utxo ? (act) => void onAction(r.utxo!, act) : undefined}
             />
           ))}
@@ -302,6 +312,28 @@ export function Panel() {
         ) : null}
       </div>
     </main>
+  );
+}
+
+/** The global Settings brake, and any change to it that is already proposed. */
+function BrakeBanner({ protocol }: { protocol: ProtocolState }) {
+  const { t, fmt } = useT();
+  const change = protocol.pending && protocol.pending.paused !== protocol.paused ? protocol.pending : null;
+  if (!protocol.paused && !change) return null;
+  return (
+    <div className="mt-5 rounded-2xl border border-pause/50 p-5 text-sm" role="status">
+      {protocol.paused ? (
+        <>
+          <p className="label text-pause">{t.panel.brake.title}</p>
+          <p className="mt-2 text-ink-soft">{t.panel.brake.body}</p>
+        </>
+      ) : null}
+      {change ? (
+        <p className={cn("text-ink-soft", protocol.paused && "mt-2")}>
+          {(change.paused ? t.panel.brake.pendingOn : t.panel.brake.pendingOff).replace("{date}", fmt.date(change.applyAfter))}
+        </p>
+      ) : null}
+    </div>
   );
 }
 

@@ -57,6 +57,19 @@ const publicReader = {
   },
 };
 
+/** The protocol brake: Settings' `pause_protocol` and any change already proposed. */
+export type ProtocolState = { paused: boolean; pending: { paused: boolean; applyAfter: number } | null };
+
+/** Reads the Settings UTxO through /api/settings. Null when it is not on chain. */
+export async function readProtocol(): Promise<ProtocolState | null> {
+  const res = await fetch("/api/settings", { cache: "no-store" });
+  const body = (await res.json()) as { datum?: string | null; error?: string };
+  if (!res.ok) throw new Error(body.error ?? "Could not read Settings");
+  if (!body.datum) return null;
+  const { decodeSettings } = await import("hitos-off-chain");
+  return decodeSettings(body.datum).state;
+}
+
 /** Loaded lazily: Mesh pulls WebAssembly that only runs in the browser. */
 export async function makeContract(providerKey: string, wallet: Cip30 | null): Promise<HitosContractType> {
   if (!preprod.settings) throw new Error("Not deployed on preprod yet");

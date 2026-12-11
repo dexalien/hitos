@@ -9,12 +9,16 @@ import { cn, short } from "@/lib/utils";
 
 export type RowAction = "withdraw" | "pause" | "resume" | "refund" | "expire";
 
-/** Which actions the connected key can take on this agreement right now. */
-export function actionsFor(a: Agreement, me: string | null, now: number): RowAction[] {
+/**
+ * Which actions the connected key can take on this agreement right now.
+ * `protocolPaused` is the global Settings brake: the validator refuses every
+ * Withdraw while it is on, so the button is not offered.
+ */
+export function actionsFor(a: Agreement, me: string | null, now: number, protocolPaused = false): RowAction[] {
   if (!me) return [];
   const out: RowAction[] = [];
   const next = a.milestones[0];
-  if (me === a.executor && a.status === "Active" && next && next.unlockAt <= now) out.push("withdraw");
+  if (me === a.executor && a.status === "Active" && next && next.unlockAt <= now && !protocolPaused) out.push("withdraw");
   if (a.members.includes(me)) out.push(...(a.status === "Active" ? (["pause"] as const) : (["resume", "refund"] as const)));
   if (me === a.funder && a.expireAt < now) out.push("expire");
   return out;
@@ -30,6 +34,7 @@ export function AgreementRow({
   onAction,
   busy,
   live,
+  protocolPaused = false,
 }: {
   tokenName: string;
   agreement: Agreement;
@@ -40,10 +45,16 @@ export function AgreementRow({
   busy?: boolean;
   /** Real on-chain agreement: its history can be read. */
   live?: boolean;
+  /** The global Settings brake is on: nobody can withdraw. */
+  protocolPaused?: boolean;
 }) {
   const { t, fmt } = useT();
   const paused = a.status === "Paused";
-  const actions = onAction ? actionsFor(a, me, now) : [];
+  const actions = onAction ? actionsFor(a, me, now, protocolPaused) : [];
+  const next = a.milestones[0];
+  // The executor would withdraw now if the brake were off: say why the button is missing.
+  const heldByBrake =
+    protocolPaused && Boolean(onAction) && me === a.executor && !paused && next !== undefined && next.unlockAt <= now;
   const isAgent = agentKeys.includes(a.executor);
   const unit = preprod.hitos ? preprod.hitos.policyId + tokenName : null;
 
@@ -151,6 +162,8 @@ export function AgreementRow({
       ) : null}
 
       {live ? <History tokenName={tokenName} /> : null}
+
+      {heldByBrake ? <p className="mt-6 border-l-2 border-pause pl-3 text-sm text-ink-soft">{t.panel.brake.held}</p> : null}
 
       {actions.length > 0 ? (
         <div className="mt-6 flex flex-wrap gap-3">
