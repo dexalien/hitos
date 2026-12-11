@@ -263,6 +263,7 @@ export const en = {
         refused: "The wallet did not allow the connection. Approve Hitos in your wallet and try again.",
         account: "The wallet switched accounts. Connect it again and retry.",
         signer: "The connected account is not one the transaction is waiting for. Nothing was signed. Switch accounts in your wallet and connect again.",
+        unsigned: "Your wallet did not add a signature, often because it has not caught up with a recent transaction. Nothing was sent. Wait a minute and try again.",
         network: "Your wallet is on mainnet. Hitos runs on preprod: switch the wallet to the preprod testnet and connect again.",
         build: "The transaction could not be built.",
         submit: "The network rejected the transaction.",

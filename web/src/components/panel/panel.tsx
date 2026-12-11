@@ -41,7 +41,7 @@ import { explorer, isDeployed } from "@/lib/config";
 import { useMounted } from "@/lib/hooks";
 import { useT } from "@/lib/i18n";
 import { cn, short } from "@/lib/utils";
-import { assertTestnet, explainError, WrongSigner, type ErrorKind, type Stage } from "@/lib/wallet-errors";
+import { assertTestnet, explainError, NotSigned, WrongSigner, type ErrorKind, type Stage } from "@/lib/wallet-errors";
 import { AgreementRow, actionsFor, type RowAction } from "./agreement-row";
 import { Story } from "./story";
 import { Tour } from "./tour";
@@ -260,6 +260,9 @@ export function Panel() {
       stage = "sign";
       setTx({ phase: "signing" });
       await built.sign({ signers: [wallet as never] });
+      // A wallet may answer without a signature (one that has not seen an input yet does):
+      // catch it here rather than hand a co-signer, or the network, a transaction that lacks it.
+      if (me && built.missing.some((k) => k.keyHash === me)) throw new NotSigned(me);
       if (opts.partial) {
         setTx({ phase: "sent", partial: built.partialTx });
         return;
