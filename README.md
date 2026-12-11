@@ -246,7 +246,7 @@ To deploy your own instance, set `MNEMONIC` (a funded preprod test wallet) and `
 | The validator, thread tokens, committee check and Settings brake, on preprod | The demo committee is three accounts of one test wallet, so one person can produce every signature |
 | Eight demo transactions (Settings launch, open, withdraw, pause, resume, a second open, its pause and its refund) and the executor-agent run | Demo dates are minutes apart instead of weeks |
 | Every branch, including rejected attempts, exercised on a Yaci devnet; on preprod, the agent's withdrawal while paused fails evaluation against the deployed script | Rejected attempts leave no transaction on preprod by design: they cannot be submitted |
-| The web app reads the script address with no key and builds and submits real transactions with a CIP-30 wallet | The **Sample** tab shows fixed example data |
+| The web app reads the script address with no key and builds and submits real transactions with a CIP-30 wallet: an agreement [opened](https://preprod.cardanoscan.io/transaction/9645d161c0b5173b97c5f240638e1f7c1d9ded936a47ad3d32205b449251a1a5) and a milestone [withdrawn](https://preprod.cardanoscan.io/transaction/0d6165d1cb8002ea32ba598592816cefc32fd2e891cdf9e8dc1d3e81187573b4) from the deployed app with Lace | The **Sample** and **▶ Story** views show fixed example data |
 
 ## What comes next
 

@@ -259,6 +259,8 @@ export const es: Dict = {
     providerSaved: "Clave de proveedor guardada en este navegador.",
     providerChange: "Cambiar",
     details: "Detalles e historial",
+    dueNow: "Vencido",
+    dueNowNote: "El ejecutor puede cobrar {ada}",
     withdrawAmount: "Cobrar {ada}",
     leftOne: "queda 1 hito",
     leftMany: "quedan {n} hitos",

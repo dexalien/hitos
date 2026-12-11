@@ -197,6 +197,12 @@ export function AgreementRow({
               <span className="mt-1 block text-accent">{t.panel.unlocksIn.replace("{t}", left(next.unlockAt - now))}</span>
             </p>
           ) : null}
+          {!waitingToWithdraw && primary.length === 0 && next && !paused && next.unlockAt <= now && !heldByBrake && me !== a.executor ? (
+            <p className="text-sm text-ink-soft">
+              {t.panel.dueNow}
+              <span className="mt-1 block text-accent">{t.panel.dueNowNote.replace("{ada}", nextAmount)}</span>
+            </p>
+          ) : null}
           {paused && primary.length === 0 ? <p className="text-sm text-pause">{t.panel.pausedNote}</p> : null}
           {heldByBrake ? <p className="border-l-2 border-pause pl-3 text-sm text-ink-soft">{t.panel.brake.held}</p> : null}
           {secondary.length > 0 ? (

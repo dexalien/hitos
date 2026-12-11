@@ -27,7 +27,9 @@
     "Agent: collects milestone 2": "d6d10ba6b58b193821119332843434305a88929f3d8ddb97910dfe99f23df111",
     "Agent: collects milestone 3 (closes)": "31a216a870794e4c482ead7b872b321bbaf6b8e1d2113fbcd60cd5aa034f52ae",
     "Showcase: open agreement for the agent": "38afdf5afce1d3e0cdd74fe310772f761e12ddded8e416578c16049e3853c25b",
-    "Showcase: committee pauses the agent": "e545794b00c3479ace18635c3f1c5e79b1acf98155aa1eac1796c6e7cad6c54f"
+    "Showcase: committee pauses the agent": "e545794b00c3479ace18635c3f1c5e79b1acf98155aa1eac1796c6e7cad6c54f",
+    "App: open agreement with a browser wallet": "9645d161c0b5173b97c5f240638e1f7c1d9ded936a47ad3d32205b449251a1a5",
+    "App: withdraw milestone 1 with a browser wallet": "0d6165d1cb8002ea32ba598592816cefc32fd2e891cdf9e8dc1d3e81187573b4"
   },
   "demo": {
     "a": "82d10ff8152f14c3f5579b1f4a0f8af9d6c0ad90791cf3722d771948e9746269",

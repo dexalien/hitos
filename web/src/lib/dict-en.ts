@@ -185,6 +185,8 @@ export const en = {
     providerSaved: "Provider key saved in this browser.",
     providerChange: "Change",
     details: "Details and history",
+    dueNow: "Due now",
+    dueNowNote: "The executor can collect {ada}",
     withdrawAmount: "Withdraw {ada}",
     leftOne: "1 milestone left",
     leftMany: "{n} milestones left",
