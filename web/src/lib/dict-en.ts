@@ -262,6 +262,13 @@ export const en = {
     roles: { funder: "funder", executor: "executor", member: "committee" },
     youAre: "You are",
     new: "New",
+    brake: {
+      title: "Protocol brake on",
+      body: "The Settings brake is on, so no tranche can be withdrawn from any agreement until it is released. Committee actions still work.",
+      held: "This tranche is due, but the protocol brake holds every withdrawal for now.",
+      pendingOn: "A change is proposed: the protocol brake turns on after {date}.",
+      pendingOff: "A change is proposed: the protocol brake can be released after {date}.",
+    },
     history: {
       title: "On-chain history",
       loading: "Reading the chain…",

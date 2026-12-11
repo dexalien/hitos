@@ -264,6 +264,13 @@ export const es: Dict = {
     roles: { funder: "financista", executor: "ejecutor", member: "comité" },
     youAre: "Sos",
     new: "Nuevo",
+    brake: {
+      title: "Freno del protocolo activado",
+      body: "El freno de Settings está activado: ningún acuerdo puede cobrar tramos hasta que se libere. Las acciones del comité siguen funcionando.",
+      held: "Este tramo ya venció, pero el freno del protocolo retiene todos los cobros por ahora.",
+      pendingOn: "Hay un cambio propuesto: el freno del protocolo se activa después del {date}.",
+      pendingOff: "Hay un cambio propuesto: el freno del protocolo se puede liberar después del {date}.",
+    },
     history: {
       title: "Historial on-chain",
       loading: "Leyendo la cadena…",
