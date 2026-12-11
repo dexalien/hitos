@@ -80,6 +80,7 @@ export function Docs() {
       ["Settings address", preprod.settings.address],
       ["Settings NFT policy ID", preprod.settings.policyId],
     );
+    if (preprod.agent) deployRows.push(["Agent wallet", preprod.agent.address]);
     for (const [k, v] of Object.entries(preprod.transactions)) deployRows.push([k, v]);
   }
   const link = (v: string) =>
@@ -113,6 +114,9 @@ export function Docs() {
 
         <Section id="security" n="02" title={d.toc.security}>
           <Table head={d.securityHead} rows={d.security} mono={2} />
+          <p className="mt-6 max-w-3xl text-sm text-ink-soft">
+            <Rich text={d.securityNote} />
+          </p>
         </Section>
 
         <Section id="agent" n="03" title={d.toc.agent}>
@@ -151,6 +155,10 @@ export function Docs() {
               </tbody>
             </table>
           </div>
+          <p className="mt-6 max-w-3xl text-sm text-ink-soft">
+            {d.agentShowcase}{" "}
+            <Link href="/app" className="text-accent hover:text-ink">{t.nav.app} →</Link>
+          </p>
         </Section>
 
         <Section id="library" n="04" title={d.toc.library}>
@@ -210,6 +218,10 @@ export function Docs() {
               {site.repo.replace("https://", "")}
               <ArrowUpRight className="size-3" aria-hidden />
             </a>
+            <span className="mx-3 text-line">·</span>
+            <a href={`${site.repo}/blob/main/spec/hitos.md`} className="hover:text-accent">{d.more.spec}</a>
+            <span className="mx-3 text-line">·</span>
+            <a href={`${site.repo}/blob/main/docs/devex-notes.md`} className="hover:text-accent">{d.more.devex}</a>
             <span className="mx-3 text-line">·</span>
             <Link href="/app" className="hover:text-accent">{t.nav.app}</Link>
           </p>

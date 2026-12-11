@@ -78,7 +78,7 @@ Hitos is optimistic: money moves on its own by default, and a small committee ho
 |---|---|---|---|
 | Open | funder | any time | [agreement opened with 10 ADA in two milestones](https://preprod.cardanoscan.io/transaction/7e4dd67cac5ffba7b1c39d7c8f7aee0fe6360d31df268b5f176c20287d9d1959) |
 | Withdraw | executor | from the milestone's date | [first milestone, 5 ADA, withdrawn](https://preprod.cardanoscan.io/transaction/fb6daba4f13886f60d2301850d3e5616a8e8751041b38a8cef0e87af2fa9c423) |
-| Pause | 2 of 3 members | any time | [paused by members 1 and 2](https://preprod.cardanoscan.io/transaction/027bc2c2053b7869efe36b65aa79dec6ed75bafc3cf17b9fb62f75ca821a9715) |
+| Pause | 2 of 3 members | while active | [paused by members 1 and 2](https://preprod.cardanoscan.io/transaction/027bc2c2053b7869efe36b65aa79dec6ed75bafc3cf17b9fb62f75ca821a9715) |
 | Resume | 2 of 3 members | while paused | [resumed by members 2 and 3](https://preprod.cardanoscan.io/transaction/78eb41f41384f4b2d935792a536b1441285fa466c4338476b303a709010d1575) |
 | Refund | 2 of 3 members | while paused | [a second agreement refunded to its funder, token burned](https://preprod.cardanoscan.io/transaction/c3f776f1afe3f7fc8875ba677c2cfb33939eb68e0eabe8acee08260a6e8b3f15) |
 | Expire | funder | after expiry | exercised in the devnet end-to-end test |
