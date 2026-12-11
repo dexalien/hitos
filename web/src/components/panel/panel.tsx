@@ -21,6 +21,7 @@ import { useMounted } from "@/lib/hooks";
 import { useT } from "@/lib/i18n";
 import { cn, short } from "@/lib/utils";
 import { AgreementRow, type RowAction } from "./agreement-row";
+import { Story } from "./story";
 import { Tour } from "./tour";
 
 type TxState = { phase: "building" | "signing" | "sent" | "error"; hash?: string; error?: string; partial?: string };
@@ -42,7 +43,7 @@ export function Panel() {
   const [tx, setTx] = useState<TxState | null>(null);
   const [cosignFor, setCosignFor] = useState<{ a: AgreementUtxo; action: RowAction } | null>(null);
   const [showOpen, setShowOpen] = useState(false);
-  const [view, setView] = useState<"live" | "sample">("live");
+  const [view, setView] = useState<"live" | "sample" | "story">("live");
 
   useEffect(() => {
     const k = initialProviderKey();
@@ -184,7 +185,7 @@ export function Panel() {
         <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
           {isDeployed ? (
             <div data-tour="view" className="inline-flex rounded-full border border-line p-1" role="tablist">
-              {(["live", "sample"] as const).map((v) => (
+              {(["live", "sample", "story"] as const).map((v) => (
                 <button
                   key={v}
                   type="button"
@@ -201,7 +202,7 @@ export function Panel() {
               ))}
             </div>
           ) : null}
-          <p className="flex-1 text-sm text-ink-soft">{live ? t.panel.liveNote : t.panel.sampleNote}</p>
+          <p className="flex-1 text-sm text-ink-soft">{live ? t.panel.liveNote : view === "story" ? t.panel.storyNote : t.panel.sampleNote}</p>
           <Tour ready={mounted && rows.length > 0} />
         </div>
 
@@ -229,7 +230,9 @@ export function Panel() {
           />
         ) : null}
 
-        <ul className="mt-5">
+        {view === "story" && mounted ? <Story now={now} /> : null}
+
+        <ul className={cn("mt-5", view === "story" && "hidden")}>
           {mounted && live && agreements === null ? <li className="py-13 text-ink-soft">{t.panel.loading}</li> : null}
           {mounted && rows.length === 0 && !(live && agreements === null) ? <li className="py-13 text-ink-soft">{t.panel.empty}</li> : null}
           {(mounted ? rows : []).map((r) => (
