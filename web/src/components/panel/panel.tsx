@@ -40,7 +40,7 @@ import { useMounted } from "@/lib/hooks";
 import { useT } from "@/lib/i18n";
 import { cn, short } from "@/lib/utils";
 import { assertTestnet, explainError, type ErrorKind, type Stage } from "@/lib/wallet-errors";
-import { AgreementRow, type RowAction } from "./agreement-row";
+import { AgreementRow, actionsFor, type RowAction } from "./agreement-row";
 import { Story } from "./story";
 import { Tour } from "./tour";
 
@@ -246,6 +246,30 @@ export function Panel() {
       utxo: null,
     }));
   }, [live, agreements, now, fresh]);
+
+  /** With a wallet that can sign, agreements waiting on the viewer come first. */
+  const groups = useMemo(() => {
+    if (!canSign || !me) return [{ key: "all" as const, rows }];
+    // Your move: something to collect, resume or recover now, or a tranche of yours due within a day.
+    // Pausing is always open to a member, so it does not count on its own.
+    const rank = (r: (typeof rows)[number]) => {
+      const acts = actionsFor(r.agreement, me, now, live && protocol?.paused === true);
+      return acts.includes("withdraw") ? 0 : acts.includes("expire") ? 1 : acts.includes("resume") ? 3 : 2;
+    };
+    const mine = (r: (typeof rows)[number]) =>
+      actionsFor(r.agreement, me, now, live && protocol?.paused === true).some((x) => x !== "pause") ||
+      (r.agreement.executor === me &&
+        r.agreement.status === "Active" &&
+        (r.agreement.milestones[0]?.unlockAt ?? 0) - now < 86_400_000);
+    return [
+      {
+        key: "mine" as const,
+        // Money to collect first, then recoveries, then committee decisions.
+        rows: rows.filter(mine).sort((x, y) => rank(x) - rank(y)),
+      },
+      { key: "rest" as const, rows: rows.filter((r) => !mine(r)) },
+    ];
+  }, [canSign, me, rows, now, live, protocol]);
 
   return (
     <main className="pb-21">
@@ -462,33 +486,39 @@ export function Panel() {
 
         {view === "story" && mounted ? <Story now={now} /> : null}
 
-        <ul className={cn("mt-5", view === "story" && "hidden")}>
-          {mounted && live && agreements === null ? (
-            <li className="py-13 text-ink-soft">{t.panel.loading}</li>
-          ) : null}
-          {mounted && rows.length === 0 && !(live && agreements === null) ? (
-            <li className="py-13 text-ink-soft">{t.panel.empty}</li>
-          ) : null}
-          {(mounted ? rows : []).map((r) => (
-            <AgreementRow
-              key={r.key}
-              tokenName={r.tokenName}
-              agreement={r.agreement}
-              lovelace={r.lovelace}
-              me={me}
-              now={now}
-              busy={tx?.phase === "building" || tx?.phase === "signing"}
-              live={live && Boolean(r.utxo)}
-              fresh={fresh.includes(r.tokenName)}
-              onAction={
-                canSign && r.utxo
-                  ? (act) => void onAction(r.utxo!, act)
-                  : undefined
-              }
-              protocolPaused={live && protocol?.paused === true}
-            />
-          ))}
-        </ul>
+        <div className={cn("mt-8", view === "story" && "hidden")}>
+          {mounted && live && agreements === null ? <p className="py-13 text-ink-soft">{t.panel.loading}</p> : null}
+          {mounted && rows.length === 0 && !(live && agreements === null) ? <p className="py-13 text-ink-soft">{t.panel.empty}</p> : null}
+          {mounted
+            ? groups.map((g) =>
+                g.rows.length > 0 ? (
+                  <section key={g.key} className="mb-10">
+                    <h2 className={cn("label mb-4 flex items-center gap-2", g.key === "mine" ? "text-accent" : "text-ink-soft")}>
+                      {g.key === "mine" ? <span className="size-1.5 rounded-full bg-accent" /> : null}
+                      {t.panel.groups[g.key]} · {g.rows.length}
+                    </h2>
+                    <ul className="space-y-4">
+                      {g.rows.map((r) => (
+                        <AgreementRow
+                          key={r.key}
+                          tokenName={r.tokenName}
+                          agreement={r.agreement}
+                          lovelace={r.lovelace}
+                          me={me}
+                          now={now}
+                          busy={tx?.phase === "building" || tx?.phase === "signing"}
+                          live={live && Boolean(r.utxo)}
+                          fresh={fresh.includes(r.tokenName)}
+                          protocolPaused={live && protocol?.paused === true}
+                          onAction={canSign && r.utxo ? (act) => void onAction(r.utxo!, act) : undefined}
+                        />
+                      ))}
+                    </ul>
+                  </section>
+                ) : null,
+              )
+            : null}
+        </div>
       </div>
     </main>
   );
