@@ -121,7 +121,7 @@ export const en = {
       ["Refund to someone else", "the whole value must reach the funder", "refund_to_someone_else_fails"],
       ["Unreachable or unordered agreement", "checked when the token is minted", "open_unreachable_threshold_fails, open_unordered_milestones_fails"],
     ],
-    securityNote: "`aiken check` runs 35 tests: 28 for Hitos and 7 from the template. Off-chain: 11 unit tests and two end-to-end tests on a Yaci devnet that run every branch.",
+    securityNote: "`aiken check` runs 35 tests: 28 for Hitos and 7 from the template. Off-chain: 11 unit tests (2 for Hitos, 9 from the template) and two end-to-end tests on a Yaci devnet; the Hitos one runs every branch.",
     library: [
       { k: "Scaffold", text: "the repository's first commit is `cardano-init --contracts-library --devnet yaci`, untouched." },
       { k: "Settings", text: "the validator reads the Settings UTxO as a reference input with `get_settings_datum`; `pause_protocol` stops every withdrawal." },

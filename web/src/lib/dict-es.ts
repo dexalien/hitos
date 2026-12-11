@@ -123,7 +123,7 @@ export const es: Dict = {
       ["Reembolsar a otro", "todo el valor tiene que llegar al funder", "refund_to_someone_else_fails"],
       ["Acuerdo inalcanzable o desordenado", "se verifica al acuñar el token", "open_unreachable_threshold_fails, open_unordered_milestones_fails"],
     ],
-    securityNote: "`aiken check` corre 35 tests: 28 de Hitos y 7 del template. Off-chain: 11 tests unitarios y dos end-to-end en una devnet Yaci que recorren todas las ramas.",
+    securityNote: "`aiken check` corre 35 tests: 28 de Hitos y 7 del template. Off-chain: 11 tests unitarios (2 de Hitos y 9 del template) y dos end-to-end en una devnet Yaci; el de Hitos recorre todas las ramas.",
     library: [
       { k: "Scaffold", text: "el primer commit del repo es `cardano-init --contracts-library --devnet yaci`, sin tocar." },
       { k: "Settings", text: "el validador lee el UTxO de Settings como reference input con `get_settings_datum`; `pause_protocol` frena todos los cobros." },

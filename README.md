@@ -16,7 +16,7 @@
   <a href="https://hitos-ten.vercel.app"><img src="docs/media/cover.png" alt="Hitos: paid by milestone, paused by people. ADA flows along a line of milestone gates; three gates are open and the fourth is amber, paused by the committee." width="820" /></a>
 </p>
 
-**Optimistic milestone payments on Cardano.** A funder locks a budget once, split into dated milestones. The executor withdraws each tranche once its date has passed, with nobody approving it. If something goes wrong, a 2-of-3 committee can pause the agreement before the next tranche and then resume it or refund the funder, and a protocol-wide brake can stop every withdrawal at once. Every rule is enforced by one Aiken validator on preprod, and every step is a transaction anyone can read.
+**Optimistic milestone payments on Cardano, for people or AI agents.** A funder locks a budget once, split into dated milestones. The executor withdraws each tranche once its date has passed, with nobody approving it. If something goes wrong, a 2-of-3 committee can pause the agreement before the next tranche and then resume it or refund the funder, and a protocol-wide brake can stop every withdrawal at once. Every rule is enforced by one Aiken validator on preprod, and every step is a transaction anyone can read.
 
 Built at the Cardano DevX Hackathon (10–13 Dec 2026), scaffolded with cardano-init and composed with ContractsLibrary.
 
@@ -161,8 +161,9 @@ To follow one agreement, open the [thread-token policy](https://preprod.cardanos
 | Public repository created after the opening | created 10 Dec 2026, 13:39 UTC |
 | First commit is the cardano-init output, untouched | [`d2decf0`](https://github.com/dexalien/hitos/commit/d2decf0): `cardano-init 0.6.1 --contracts-library --devnet yaci` |
 | Uses ContractsLibrary | Settings read in the validator; `smart_wallet/checks.members_signed` for the committee; `@contracts-library/meshjs` for the Settings transactions |
-| `just build` and `just test` pass, including the devnet end-to-end tests | 35 Aiken checks, 11 off-chain unit tests, and two end-to-end tests on Yaci DevKit ([Hitos](off-chain/src/hitos.integration.test.ts) and the template's) |
-| Our own tests for our validators | 28 tests in [`hitos.ak`](on-chain/validators/hitos.ak) |
+| `just build` and `just test` pass, including the devnet end-to-end tests | 35 Aiken checks, 11 off-chain unit tests, and two end-to-end tests on Yaci DevKit ([Hitos](off-chain/src/hitos.integration.test.ts), which runs all eight branches, and the template's) |
+| Our own tests for our validators | 28 tests in [`hitos.ak`](on-chain/validators/hitos.ak), 2 off-chain unit tests in [`hitos.test.ts`](off-chain/src/hitos.test.ts) and the Hitos end-to-end test |
+| What came from the template | [`giftcard.ak`](on-chain/validators/giftcard.ak), [`spec/giftcard.md`](spec/giftcard.md), the off-chain gift card and Settings modules, their 7 Aiken checks, 9 unit tests and end-to-end test come from cardano-init untouched; everything else is ours |
 | Validators on preprod, with addresses and policy IDs in the README | the table at the top of this page |
 | Team members and an overview in the README | [Team](#team) and this page |
 | Frontend against preprod with one command | `just frontend` |
