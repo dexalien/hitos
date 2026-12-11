@@ -20,7 +20,7 @@ import { explorer, isDeployed } from "@/lib/config";
 import { useMounted } from "@/lib/hooks";
 import { useT } from "@/lib/i18n";
 import { cn, short } from "@/lib/utils";
-import { explainError, type ErrorKind, type Stage } from "@/lib/wallet-errors";
+import { assertTestnet, explainError, type ErrorKind, type Stage } from "@/lib/wallet-errors";
 import { AgreementRow, type RowAction } from "./agreement-row";
 import { Story } from "./story";
 import { Tour } from "./tour";
@@ -83,6 +83,7 @@ export function Panel() {
   const connect = async (id: string) => {
     try {
       const api = await enableWallet(id);
+      await assertTestnet(api);
       setMe(paymentKeyHash(await api.getChangeAddress()));
       setWallet(api);
     } catch (e) {
@@ -101,6 +102,8 @@ export function Panel() {
     let stage: Stage = "build";
     try {
       setTx({ phase: "building" });
+      // The user may have switched the wallet to mainnet after connecting.
+      await assertTestnet(wallet);
       const built = await build();
       stage = "sign";
       setTx({ phase: "signing" });

@@ -241,6 +241,7 @@ export const es: Dict = {
         declined: "Cancelaste la firma en la billetera. No se envió nada.",
         refused: "La billetera no permitió la conexión. Aprobá Hitos en la billetera y probá de nuevo.",
         account: "La billetera cambió de cuenta. Volvé a conectarla y reintentá.",
+        network: "Tu billetera está en mainnet. Hitos funciona en preprod: cambiá la billetera a la testnet preprod y conectala de nuevo.",
         build: "No se pudo armar la transacción.",
         submit: "La red rechazó la transacción.",
         read: "No se pudieron leer los acuerdos de preprod ahora. Probá de nuevo en un momento.",
