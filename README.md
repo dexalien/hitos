@@ -257,6 +257,19 @@ To deploy your own instance, set `MNEMONIC` (a funded preprod test wallet) and `
 | Partial refunds | split what is left between funder and executor after a dispute |
 | Delivery checks for agents | let an oracle or a reviewer's signature gate a tranche, for agents paid per job |
 
+## Road to mainnet
+
+The protocol runs on preprod today, and it moves to mainnet only after an independent review. The order:
+
+| Stage | What happens | Done when |
+|---|---|---|
+| 1 · Audit | An independent audit of `hitos.ak`, starting from the [specification](spec/hitos.md), the guardrails table and the 28 validator tests | the findings are fixed and the report is published in the repository |
+| 2 · Guarded launch | Settings and Hitos on mainnet, with the protocol brake key on a hardware wallet instead of a test mnemonic, and small agreements only | the brake key is offline and every launch transaction is listed here, as preprod is today |
+| 3 · First users | Grant programs and DAO treasuries that pay builders in milestones, and teams that pay agents per job | real agreements open, with their history readable in the app |
+| 4 · Scale | Stablecoin milestones, an indexer for agreements and a committee service for parties without their own | the items in [What comes next](#what-comes-next) are shipped |
+
+Apart from fixes the audit calls for, moving to mainnet changes the network and the keys, not the protocol: the contract, the off-chain code and the app shown here are what ships.
+
 ## Stack
 
 Aiken 1.1 · ContractsLibrary (`contracts-library-aiken`, `@contracts-library/meshjs`) · MeshJS 2 · cardano-init 0.6.1 · Yaci DevKit · Demeter · Next.js 16 · React 19 · Tailwind CSS 4 · motion · Lenis · Vercel
