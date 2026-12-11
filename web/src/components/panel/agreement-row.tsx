@@ -161,7 +161,15 @@ export function AgreementRow({
                                 : "border-line",
                       )}
                     />
-                    <span className={cn("font-mono text-xs", isNext ? "text-ink" : "text-ink-soft")}>{fmt.ada(m.amount)}</span>
+                    <span className="flex items-baseline gap-2">
+                      <span className={cn("font-mono text-xs", isNext ? "text-ink" : "text-ink-soft")}>{fmt.ada(m.amount)}</span>
+                      {/* Every unlocked tranche says so in words, not only by the dot's fill. */}
+                      {unlocked ? (
+                        <span className={cn("label text-[10px]", paused || protocolPaused ? "text-pause" : "text-accent")}>
+                          · {t.panel.dueShort}
+                        </span>
+                      ) : null}
+                    </span>
                     <span className="text-[11px] text-ink-soft" title={fmt.date(m.unlockAt)}>
                       {/* Within two days the hour matters: two tranches on the same day must not read alike. */}
                       <span className="sm:hidden">
@@ -169,10 +177,6 @@ export function AgreementRow({
                       </span>
                       <span className="hidden sm:inline">{fmt.date(m.unlockAt)}</span>
                     </span>
-                    {/* Every unlocked tranche says so in words, not only by the dot's fill. */}
-                    {unlocked ? (
-                      <span className={cn("label", paused || protocolPaused ? "text-pause" : "text-accent")}>{t.panel.dueShort}</span>
-                    ) : null}
                   </div>
                   {i < a.milestones.length - 1 ? <span className="mx-3 mb-10 h-px flex-1 bg-line" /> : null}
                 </li>
