@@ -198,9 +198,9 @@ The CIP-57 blueprint is the only interface between on-chain and off-chain: the o
 
 ## Try it
 
-1. Open https://hitos-ten.vercel.app/app. A short guided tour labels each part of the screen on the first visit. With no wallet and no key, **Live · preprod** lists the agreements open at the script address, read through a public indexer: one run by a person and one whose executor is the agent, paused by the committee. **Sample** shows fixed example data, and **▶ Story** replays the agent run step by step, including the rejected withdrawal. Under each live agreement, **On-chain history** lists every transaction that moved it, with the action decoded from the redeemer the validator ran and the script budget it used.
+1. Open https://hitos-ten.vercel.app/app. **How it works** starts a short guided tour that labels each part of the screen. With no wallet and no key, **Live · preprod** lists the agreements open at the script address, read through a public indexer: one run by a person and one whose executor is the agent, paused by the committee. **Sample** shows fixed example data, and **▶ Story** replays the agent run step by step, including the rejected withdrawal. Under each live agreement, **On-chain history** lists every transaction that moved it, with the action decoded from the redeemer the validator ran and the script budget it used.
 2. To act on real agreements, install Lace or Eternl, switch it to **preprod**, and get test ADA from the [Cardano testnet faucet](https://docs.cardano.org/cardano-testnets/tools/faucet).
-3. Paste a preprod [Blockfrost](https://blockfrost.io) project ID or a Koios token in **Provider key**. It stays in your browser.
+3. Paste a preprod key in **Provider key**: a [Blockfrost](https://blockfrost.io) project ID, a [Demeter](https://demeter.run) Blockfrost-port key or a [Koios](https://koios.rest) token. It stays in your browser.
 4. Press **Connect wallet**. Each agreement now shows only the buttons your key can use in it.
 5. Open **New agreement** with your own key hash as executor (shown at the top of the panel), three committee key hashes, and a first milestone a few minutes ahead. When its date passes, **Withdraw next milestone** appears.
 6. For a committee action, the first member presses **Pause**, picks the second member and signs, then copies the partially signed transaction to them. The second member pastes it under **Co-sign a transaction**, signs and submits.
@@ -233,7 +233,7 @@ Requirements: Node ≥ 22, [just](https://github.com/casey/just), Aiken 1.1, and
 ```bash
 just build        # on-chain first, then the off-chain library that bundles the blueprint
 just test         # aiken check, off-chain tests and the devnet end-to-end tests
-cp web/.env.example web/.env.local   # NEXT_PUBLIC_PROVIDER_KEY: a preprod Blockfrost project ID or Koios token
+cp web/.env.example web/.env.local   # NEXT_PUBLIC_PROVIDER_KEY: a preprod Blockfrost, Demeter or Koios key
 just frontend     # http://localhost:3000
 ```
 

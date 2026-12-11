@@ -49,7 +49,7 @@ export function Hero() {
       >
         <p className="label animate-rise text-accent">{t.hero.eyebrow}</p>
         <h1
-          className="display mt-5 animate-rise text-[clamp(3rem,min(10vw,15svh),9rem)]"
+          className="display mt-5 animate-rise text-[clamp(2rem,min(9.4vw,15svh),8rem)]"
           style={{ animationDelay: "80ms" }}
         >
           {t.hero.line1}
@@ -57,6 +57,7 @@ export function Hero() {
           <span className="text-accent">{t.hero.line2}</span>
         </h1>
         <div
+          data-hero-copy
           className="mt-8 flex max-w-md animate-rise flex-col gap-5 md:max-w-none md:flex-row md:items-center md:gap-13"
           style={{ animationDelay: "180ms" }}
         >
@@ -87,7 +88,7 @@ export function Hero() {
               <span key={`${copy}-${r.k}`} className="label flex items-center gap-3 text-ink/60" aria-hidden={copy > 0}>
                 {r.k}
                 {r.href ? (
-                  <a href={r.href} className="text-ink hover:text-accent" tabIndex={copy > 0 ? -1 : undefined}>
+                  <a href={r.href} {...(r.href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})} className="text-ink hover:text-accent" tabIndex={copy > 0 ? -1 : undefined}>
                     {r.v}
                   </a>
                 ) : (

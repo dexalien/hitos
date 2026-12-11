@@ -38,6 +38,7 @@ export function MilestoneCanvas() {
 
     let w = 0;
     let h = 0;
+    let copyBottom = 0;
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       w = canvas.clientWidth;
@@ -45,10 +46,19 @@ export function MilestoneCanvas() {
       canvas.width = w * dpr;
       canvas.height = h * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      // Bottom of the hero copy in the section's coordinates (offsets ignore the entrance transforms).
+      const copy = document.querySelector<HTMLElement>("[data-hero-copy]");
+      let bottom = 0;
+      for (let el: HTMLElement | null = copy; el && el.tagName !== "SECTION"; el = el.offsetParent as HTMLElement | null) {
+        bottom += el.offsetTop;
+      }
+      copyBottom = copy ? bottom + copy.offsetHeight : 0;
     };
     resize();
     const ro = new ResizeObserver(resize);
     ro.observe(canvas);
+    const copyEl = document.querySelector("[data-hero-copy]");
+    if (copyEl) ro.observe(copyEl);
 
     const count = w < 640 ? 70 : 140;
     const particles: Particle[] = Array.from({ length: count }, () => ({
@@ -73,7 +83,9 @@ export function MilestoneCanvas() {
 
     const draw = (t: number, dt: number) => {
       ctx.clearRect(0, 0, w, h);
-      const lineY = h - Math.max(112, h * 0.17);
+      // The rail sits low; when the hero copy runs long it moves down to stay clear of it.
+      const base = h - Math.max(112, h * 0.17);
+      const lineY = Math.min(h - 95, Math.max(base, copyBottom + 70));
       const spread = Math.min(18, h * 0.025);
 
       // Dust above the line.

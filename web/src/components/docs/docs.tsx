@@ -141,7 +141,7 @@ export function Docs() {
                       <td className="py-4 pr-5 align-top text-ink-soft">{who}</td>
                       <td className="py-4 pr-5 align-top font-mono text-xs">
                         {hash ? (
-                          <a href={explorer.tx(hash)} className="inline-flex items-center gap-1 text-ink-soft hover:text-accent">
+                          <a href={explorer.tx(hash)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-ink-soft hover:text-accent">
                             {hash.slice(0, 12)}…
                             <ArrowUpRight className="size-3 shrink-0" aria-hidden />
                           </a>
@@ -190,7 +190,7 @@ export function Docs() {
                     <tr key={k} className="border-b border-line odd:bg-surface/50">
                       <td className="py-4 pr-5 font-medium">{k}</td>
                       <td className="py-4 pr-5 font-mono text-xs break-all">
-                        <a href={link(v)} className="inline-flex items-center gap-1 text-ink-soft hover:text-accent">
+                        <a href={link(v)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-ink-soft hover:text-accent">
                           {v}
                           <ArrowUpRight className="size-3 shrink-0" aria-hidden />
                         </a>
@@ -214,14 +214,14 @@ export function Docs() {
             {d.run.join("\n")}
           </pre>
           <p className="mt-5 text-sm text-ink-soft">
-            <a href={site.repo} className="inline-flex items-center gap-1 hover:text-accent">
+            <a href={site.repo} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 hover:text-accent">
               {site.repo.replace("https://", "")}
               <ArrowUpRight className="size-3" aria-hidden />
             </a>
             <span className="mx-3 text-line">·</span>
-            <a href={`${site.repo}/blob/main/spec/hitos.md`} className="hover:text-accent">{d.more.spec}</a>
+            <a href={`${site.repo}/blob/main/spec/hitos.md`} target="_blank" rel="noopener noreferrer" className="hover:text-accent">{d.more.spec}</a>
             <span className="mx-3 text-line">·</span>
-            <a href={`${site.repo}/blob/main/docs/devex-notes.md`} className="hover:text-accent">{d.more.devex}</a>
+            <a href={`${site.repo}/blob/main/docs/devex-notes.md`} target="_blank" rel="noopener noreferrer" className="hover:text-accent">{d.more.devex}</a>
             <span className="mx-3 text-line">·</span>
             <Link href="/app" className="hover:text-accent">{t.nav.app}</Link>
           </p>
