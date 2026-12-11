@@ -261,6 +261,7 @@ export const es: Dict = {
     details: "Detalles e historial",
     dueNow: "Vencido",
     dueNowNote: "El ejecutor puede cobrar {ada}",
+    dueShort: "vencido",
     withdrawAmount: "Cobrar {ada}",
     leftOne: "queda 1 hito",
     leftMany: "quedan {n} hitos",
@@ -276,7 +277,7 @@ export const es: Dict = {
     brake: {
       title: "Freno del protocolo activado",
       body: "El freno de Settings está activado: ningún acuerdo puede cobrar tramos hasta que se libere. Las acciones del comité siguen funcionando.",
-      held: "Este tramo ya venció, pero el freno del protocolo retiene todos los cobros por ahora.",
+      held: "Vencido, pero el freno del protocolo retiene todos los cobros hasta que el operador del protocolo lo libere.",
       pendingOn: "Hay un cambio propuesto: el freno del protocolo se activa después del {date}.",
       pendingOff: "Hay un cambio propuesto: el freno del protocolo se puede liberar después del {date}.",
     },

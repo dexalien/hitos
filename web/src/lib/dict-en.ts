@@ -187,6 +187,7 @@ export const en = {
     details: "Details and history",
     dueNow: "Due now",
     dueNowNote: "The executor can collect {ada}",
+    dueShort: "due",
     withdrawAmount: "Withdraw {ada}",
     leftOne: "1 milestone left",
     leftMany: "{n} milestones left",
@@ -274,7 +275,7 @@ export const en = {
     brake: {
       title: "Protocol brake on",
       body: "The Settings brake is on, so no tranche can be withdrawn from any agreement until it is released. Committee actions still work.",
-      held: "This tranche is due, but the protocol brake holds every withdrawal for now.",
+      held: "Due, but the protocol brake holds every withdrawal until the protocol operator releases it.",
       pendingOn: "A change is proposed: the protocol brake turns on after {date}.",
       pendingOff: "A change is proposed: the protocol brake can be released after {date}.",
     },
