@@ -163,7 +163,10 @@ export function AgreementRow({
                     />
                     <span className={cn("font-mono text-xs", isNext ? "text-ink" : "text-ink-soft")}>{fmt.ada(m.amount)}</span>
                     <span className="text-[11px] text-ink-soft" title={fmt.date(m.unlockAt)}>
-                      <span className="sm:hidden">{fmt.day(m.unlockAt)}</span>
+                      {/* Within two days the hour matters: two tranches on the same day must not read alike. */}
+                      <span className="sm:hidden">
+                        {Math.abs(m.unlockAt - now) < 2 * 86_400_000 ? fmt.dayTime(m.unlockAt) : fmt.day(m.unlockAt)}
+                      </span>
                       <span className="hidden sm:inline">{fmt.date(m.unlockAt)}</span>
                     </span>
                     {/* Every unlocked tranche says so in words, not only by the dot's fill. */}
@@ -186,7 +189,7 @@ export function AgreementRow({
               type="button"
               disabled={busy}
               onClick={() => onAction?.(act)}
-              className="inline-flex min-h-13 w-full items-center justify-center rounded-full bg-accent px-5 text-base font-medium text-canvas transition-colors duration-200 ease-soft hover:bg-accent-deep disabled:opacity-40"
+              className="inline-flex min-h-13 w-full items-center justify-center rounded-full bg-accent px-5 text-base font-medium text-canvas transition-colors duration-200 ease-soft hover:bg-accent-deep disabled:bg-wash disabled:text-ink-soft"
             >
               {act === "withdraw" ? t.panel.withdrawAmount.replace("{ada}", nextAmount) : t.panel.actions[act]}
             </button>
