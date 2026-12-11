@@ -42,8 +42,9 @@ Built at the Cardano DevX Hackathon (10–13 Dec 2026), scaffolded with cardano-
 ## At a glance
 
 - **What it is.** One Aiken validator with a mint and a spend handler, its MeshJS transaction builders, and a web app, all running on Cardano preprod.
-- **Who uses it.** Anyone who pays for work in instalments: a client and a contractor, a grant program and a builder, a DAO and a service provider.
+- **Who uses it.** Anyone who pays for work in instalments: a client and a contractor, a grant program and a builder, a DAO and a service provider, or an automated agent doing the work.
 - **What it does.** Releases each tranche to the executor on its date without anyone signing off, and lets a committee stop the next tranche when there is a dispute.
+- **Agents welcome.** The executor can be a person or an automated agent. The agreement is the agent's policy: how much, when and to whom. The agent acts on its own inside it, and people keep the brake. [Run on preprod](#an-agent-as-executor).
 - **What keeps it safe.** A unique thread token per agreement, dates checked against the transaction's validity range, the whole continuation datum compared, a 2-of-3 signature check from ContractsLibrary, and a protocol-wide brake read from the Settings UTxO.
 - **How to try it.** Open the live app: without a wallet it shows a read-only sample; with a CIP-30 wallet on preprod and a provider key it lists and acts on real agreements.
 - **What is not real.** The demo committee is three accounts of one test wallet and the demo dates are minutes apart. Contracts, tokens, signatures and transactions are real. See [the table below](#what-is-real-and-what-is-simulated).
@@ -116,6 +117,24 @@ Each one is enforced by the validator and covered by a named test in [`on-chain/
 | Unreachable or unordered agreement | checked when the token is minted | `open_unreachable_threshold_fails`, `open_unordered_milestones_fails` |
 
 `aiken check` runs 35 tests: 28 for Hitos and 7 from the template.
+
+## An agent as executor
+
+The executor does not have to be a person. [`off-chain/src/agent.ts`](off-chain/src/agent.ts) is a wallet that watches its agreements and collects each tranche as soon as it unlocks, with nobody in the loop. It never checks the pause itself: the validator does. While the committee holds an agreement paused, the agent's withdrawal fails script evaluation and cannot be submitted, so the brake does not depend on the agent behaving.
+
+This is the safety model for autonomous executors. Instead of trusting an agent because of who runs it, Hitos bounds what it can do: the datum is a small policy written for one agreement between a funder and an executor. The agent works unattended within that policy, the validator rejects anything outside it, and a 2-of-3 committee supervises and can stop it at any time. The same contract serves a contractor paid per delivery and a bot paid per job.
+
+Run on preprod with `just agent-demo` (watch mode: `just agent`):
+
+| Step | Who | Transaction |
+|---|---|---|
+| Open an agreement with the agent as executor, three tranches of 3 ADA | funder | [`60e26c07…`](https://preprod.cardanoscan.io/transaction/60e26c07553a8663481ac38e57604709ac579a776955f08e5e00cd4b90276a7c) |
+| Collect tranche 1 on its date | agent | [`f582e0da…`](https://preprod.cardanoscan.io/transaction/f582e0da81314e4758547007ac147c01fc8f1b1c4f6b68e84af2d0aaa66551a7) |
+| Pause | 2 of 3 members | [`8ae38b4e…`](https://preprod.cardanoscan.io/transaction/8ae38b4e888c04e1f551af459404c33673df9c098c3f73e09b8396fe5ca3a616) |
+| Tranche 2 unlocks; the agent tries anyway | agent | rejected by the validator, nothing submitted |
+| Resume | a different 2 of 3 | [`aa19e916…`](https://preprod.cardanoscan.io/transaction/aa19e916c07add60943ea87c03841217d2fa0b06a6153db669b9c7c6576a181f) |
+| Collect tranche 2 | agent | [`d6d10ba6…`](https://preprod.cardanoscan.io/transaction/d6d10ba6b58b193821119332843434305a88929f3d8ddb97910dfe99f23df111) |
+| Collect tranche 3; the agreement closes and its token is burned | agent | [`31a216a8…`](https://preprod.cardanoscan.io/transaction/31a216a870794e4c482ead7b872b321bbaf6b8e1d2113fbcd60cd5aa034f52ae) |
 
 ## The record on chain
 
@@ -213,15 +232,15 @@ cp web/.env.example web/.env.local   # NEXT_PUBLIC_PROVIDER_KEY: a preprod Block
 just frontend     # http://localhost:3000
 ```
 
-To deploy your own instance, set `MNEMONIC` (a funded preprod test wallet) and `DEMETER_API_KEY` in `off-chain/.env.local`, then run `just deploy-preprod`. It launches Settings, writes the identifiers to `deployments/preprod.json` and runs the demo lifecycle; if it stops, running it again continues from the last recorded step.
+To deploy your own instance, set `MNEMONIC` (a funded preprod test wallet) and `DEMETER_API_KEY` in `off-chain/.env.local`, then run `just deploy-preprod`. It launches Settings, writes the identifiers to `deployments/preprod.json` and runs the demo lifecycle; if it stops, running it again continues from the last recorded step. `just agent-demo` then runs the executor-agent story above, and `just agent` leaves the agent watching.
 
 ## What is real and what is simulated
 
 | Real | Simulated, and why |
 |---|---|
 | The validator, thread tokens, committee check and Settings brake, on preprod | The demo committee is three accounts of one test wallet, so one person can produce every signature |
-| Eight demo transactions: Settings launch, open, withdraw, pause, resume, a second open, its pause and its refund | Demo dates are minutes apart instead of weeks |
-| Every branch, including rejected attempts, exercised on a Yaci devnet | Rejected attempts are not on preprod by design: the ledger refuses them |
+| Eight demo transactions (Settings launch, open, withdraw, pause, resume, a second open, its pause and its refund) and the executor-agent run | Demo dates are minutes apart instead of weeks |
+| Every branch, including rejected attempts, exercised on a Yaci devnet; on preprod, the agent's withdrawal while paused fails evaluation against the deployed script | Rejected attempts leave no transaction on preprod by design: they cannot be submitted |
 | The web app builds and submits real transactions with a CIP-30 wallet | Without a wallet or provider key the panel shows fixed example data |
 
 ## What comes next

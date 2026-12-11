@@ -5,6 +5,7 @@
 - Network: preprod
 - On-chain: Aiken, one validator with mint (thread token) and spend handlers, built on ContractsLibrary (Settings, smart_wallet members_signed)
 - Off-chain: MeshJS 2 TxBuilder
+- Executor agent: off-chain/src/agent.ts collects tranches unattended; while an agreement is paused the validator rejects its withdrawals (run on preprod, see README)
 - Docs: /docs
 - App: /app (read-only sample without a wallet)
 - Source: https://github.com/dexalien/hitos

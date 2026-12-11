@@ -47,6 +47,17 @@ deploy-preprod: build-off-chain
     @echo '{{BOLD + CYAN}}▶ preprod · deploy · MeshJS{{NORMAL}}'
     cd off-chain && npx tsx src/deploy-preprod.ts --demo
 
+# --- Executor agent (preprod) ---
+# A wallet that collects its own milestones as soon as they unlock; a paused
+# agreement rejects it on-chain. `agent-demo` runs the whole story once.
+agent: build-off-chain
+    @echo '{{BOLD + CYAN}}▶ preprod · executor agent · MeshJS{{NORMAL}}'
+    cd off-chain && npx tsx src/agent.ts
+
+agent-demo: build-off-chain
+    @echo '{{BOLD + CYAN}}▶ preprod · executor agent demo · MeshJS{{NORMAL}}'
+    cd off-chain && npx tsx src/agent.ts --demo
+
 # --- Aggregate tasks ---
 build: build-on-chain build-off-chain
     @echo '{{BOLD + GREEN}}✓ Build complete{{NORMAL}}'
