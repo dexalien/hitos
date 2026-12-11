@@ -77,9 +77,9 @@ export function AgreementRow({
       ].filter(Boolean)
     : [];
   const next = a.milestones[0];
-  // The executor would withdraw now if the brake were off: say why the button is missing.
-  const heldByBrake =
-    protocolPaused && Boolean(onAction) && me === a.executor && !paused && next !== undefined && next.unlockAt <= now;
+  // A tranche is due but the global brake holds it: say so to everyone, not only the executor,
+  // so nobody reads the card as collectable.
+  const heldByBrake = protocolPaused && !paused && next !== undefined && next.unlockAt <= now;
   const waitingToWithdraw = Boolean(onAction) && me === a.executor && a.status === "Active" && next && next.unlockAt > now;
   const unit = preprod.hitos ? preprod.hitos.policyId + tokenName : null;
 
@@ -156,7 +156,9 @@ export function AgreementRow({
                             ? "border-accent bg-accent"
                             : isNext
                               ? "border-accent"
-                              : "border-line",
+                              : unlocked
+                                ? "border-accent bg-accent/30"
+                                : "border-line",
                       )}
                     />
                     <span className={cn("font-mono text-xs", isNext ? "text-ink" : "text-ink-soft")}>{fmt.ada(m.amount)}</span>
@@ -164,6 +166,10 @@ export function AgreementRow({
                       <span className="sm:hidden">{fmt.day(m.unlockAt)}</span>
                       <span className="hidden sm:inline">{fmt.date(m.unlockAt)}</span>
                     </span>
+                    {/* Every unlocked tranche says so in words, not only by the dot's fill. */}
+                    {unlocked ? (
+                      <span className={cn("label", paused || protocolPaused ? "text-pause" : "text-accent")}>{t.panel.dueShort}</span>
+                    ) : null}
                   </div>
                   {i < a.milestones.length - 1 ? <span className="mx-3 mb-10 h-px flex-1 bg-line" /> : null}
                 </li>
@@ -204,7 +210,7 @@ export function AgreementRow({
             </p>
           ) : null}
           {paused && primary.length === 0 ? <p className="text-sm text-pause">{t.panel.pausedNote}</p> : null}
-          {heldByBrake ? <p className="border-l-2 border-pause pl-3 text-sm text-ink-soft">{t.panel.brake.held}</p> : null}
+          {heldByBrake ? <p className="border-l-2 border-pause pl-3 text-sm text-pause">{t.panel.brake.held}</p> : null}
           {secondary.length > 0 ? (
             <div className="flex flex-wrap gap-2">
               {secondary.map((act) => (
