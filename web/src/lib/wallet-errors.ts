@@ -7,7 +7,7 @@
 /** Where in the flow the error happened; the same CIP-30 code means different things per step. */
 export type Stage = "enable" | "read" | "build" | "sign" | "submit";
 
-export type ErrorKind = "declined" | "refused" | "account" | "network" | "build" | "submit" | "read" | "unknown";
+export type ErrorKind = "declined" | "refused" | "account" | "network" | "signer" | "build" | "submit" | "read" | "unknown";
 
 /** Thrown when the wallet is not on a test network. CIP-30 network id: 0 = testnet, 1 = mainnet. */
 export class WrongNetwork extends Error {
@@ -25,6 +25,13 @@ export class WrongNetwork extends Error {
 export async function assertTestnet(api: { getNetworkId(): Promise<number> }): Promise<void> {
   const id = await api.getNetworkId();
   if (id !== 0) throw new WrongNetwork(id);
+}
+
+/** Thrown before signing when the connected account is not one of the keys a transaction still needs. */
+export class WrongSigner extends Error {
+  constructor(me: string, missing: string[]) {
+    super(`Waiting for ${missing.map((k) => `${k.slice(0, 6)}…${k.slice(-4)}`).join(", ")}; connected as ${me.slice(0, 6)}…${me.slice(-4)}`);
+  }
 }
 
 export type ExplainedError = { kind: ErrorKind; detail: string };
@@ -59,6 +66,7 @@ function pickText(e: unknown): string {
 
 export function explainError(e: unknown, stage: Stage): ExplainedError {
   if (e instanceof WrongNetwork) return { kind: "network", detail: e.message };
+  if (e instanceof WrongSigner) return { kind: "signer", detail: e.message };
   const detail = pickText(e).slice(0, 400);
   const code = pickCode(e, detail);
 

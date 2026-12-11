@@ -186,6 +186,9 @@ export const es: Dict = {
     providerSave: "Guardar",
     notDeployed: "El contrato todavía no está desplegado en preprod, así que solo está la muestra.",
     yourKey: "Tu key hash",
+    disconnect: "Desconectar",
+    switchAccount: "Cambiar de cuenta",
+    switchHelp: "Un sitio no puede cambiar de cuenta por su cuenta. En Lace: Configuración → Authorized DApps → quitá este sitio, elegí la cuenta y conectá de nuevo. En Eternl, elegí la cuenta cuando lo pida.",
     empty: "No hay acuerdos abiertos en la dirección del script.",
     status: { Active: "Activo", Paused: "Pausado" },
     fields: {
@@ -249,6 +252,7 @@ export const es: Dict = {
         declined: "Cancelaste la firma en la billetera. No se envió nada.",
         refused: "La billetera no permitió la conexión. Aprobá Hitos en la billetera y probá de nuevo.",
         account: "La billetera cambió de cuenta. Volvé a conectarla y reintentá.",
+        signer: "La cuenta conectada no es una de las que la transacción espera. No se firmó nada. Cambiá de cuenta en tu billetera y conectá de nuevo.",
         network: "Tu billetera está en mainnet. Hitos funciona en preprod: cambiá la billetera a la testnet preprod y conectala de nuevo.",
         build: "No se pudo armar la transacción.",
         submit: "La red rechazó la transacción.",

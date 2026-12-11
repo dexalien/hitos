@@ -196,6 +196,9 @@ export const en = {
     demoWallet: "Demo: one test wallet holds every role here, so a single person can sign them all. In a real agreement each role is a different person.",
     notDeployed: "The contract is not deployed on preprod yet, so only the sample is available.",
     yourKey: "Your key hash",
+    disconnect: "Disconnect",
+    switchAccount: "Switch account",
+    switchHelp: "A site cannot switch accounts by itself. In Lace: Settings → Authorized DApps → remove this site, pick the account, then connect again. In Eternl, pick the account when it asks.",
     empty: "No open agreements at the script address.",
     status: { Active: "Active", Paused: "Paused" },
     fields: {
@@ -259,6 +262,7 @@ export const en = {
         declined: "You cancelled the signature in your wallet. Nothing was sent.",
         refused: "The wallet did not allow the connection. Approve Hitos in your wallet and try again.",
         account: "The wallet switched accounts. Connect it again and retry.",
+        signer: "The connected account is not one the transaction is waiting for. Nothing was signed. Switch accounts in your wallet and connect again.",
         network: "Your wallet is on mainnet. Hitos runs on preprod: switch the wallet to the preprod testnet and connect again.",
         build: "The transaction could not be built.",
         submit: "The network rejected the transaction.",

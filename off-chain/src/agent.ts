@@ -66,16 +66,26 @@ async function main() {
   const asFunder = new HitosContract({ provider, network, wallet: funder, settings: settings.ref });
   log(`Agent wallet ${agent.address}`);
 
-  /** One attempt to collect the next milestone. Returns the tx hash, or the rejection. */
-  const attempt = async (a: AgreementUtxo): Promise<{ txHash?: string; rejected?: string }> => {
+  /**
+   * One attempt to collect the next milestone. Returns the tx hash, or why it did not go through:
+   * `rejected` when the validator refused it (the build runs the script, so a paused agreement
+   * fails there), `failed` when the network or the provider did and the same state may be retried.
+   */
+  const attempt = async (a: AgreementUtxo): Promise<{ txHash?: string; rejected?: string; failed?: string }> => {
+    const text = (e: unknown) => (e instanceof Error ? e.message : String(e));
+    let built;
     try {
-      const built = await asAgent.withdraw(a);
+      built = await asAgent.withdraw(a);
+    } catch (e) {
+      return { rejected: text(e) };
+    }
+    try {
       await built.sign();
       await built.submit();
       await waitForTx(provider, built.txHash, agent.address);
       return { txHash: built.txHash };
     } catch (e) {
-      return { rejected: e instanceof Error ? e.message : String(e) };
+      return { failed: text(e) };
     }
   };
 
@@ -182,7 +192,7 @@ async function main() {
     log(`Agent waiting for the tranche that unlocks at ${new Date(a.agreement.milestones[0].unlockAt).toISOString()}`);
     await waitUntil(provider, a.agreement.milestones[0].unlockAt + MIN);
     const r = await attempt(a);
-    if (!r.txHash) throw new Error(`Agent could not collect: ${r.rejected}`);
+    if (!r.txHash) throw new Error(`Agent could not collect: ${r.rejected ?? r.failed}`);
     save(name, r.txHash);
     await sleep(20_000);
   };
@@ -204,6 +214,7 @@ async function main() {
       log("Tranche 2 is unlocked but the agreement is paused; the agent tries anyway…");
       const r = await attempt(a);
       if (r.txHash) throw new Error(`Unexpected: a paused agreement paid out (${r.txHash})`);
+      if (!r.rejected) throw new Error(`The attempt did not reach the validator: ${r.failed}`);
       record.agent.blocked = r.rejected!.slice(0, 300);
       write();
       log(`Rejected by the validator, as expected: ${record.agent.blocked}`);
@@ -223,7 +234,7 @@ async function main() {
 async function watch(
   hitos: HitosContract,
   agentKey: string,
-  attempt: (a: AgreementUtxo) => Promise<{ txHash?: string; rejected?: string }>,
+  attempt: (a: AgreementUtxo) => Promise<{ txHash?: string; rejected?: string; failed?: string }>,
 ) {
   const tried = new Map<string, string>(); // utxo ref → outcome, so each state is tried once
   log("Watching for unlocked milestones. Ctrl+C to stop.");
@@ -235,8 +246,16 @@ async function watch(
       if (!next || next.unlockAt + MIN > Date.now() || tried.has(ref)) continue;
       log(`${a.tokenName.slice(0, 8)}… tranche of ${Number(next.amount) / 1e6} ADA is unlocked (${a.agreement.status})`);
       const r = await attempt(a);
-      tried.set(ref, r.txHash ?? "rejected");
-      log(r.txHash ? `  collected: ${r.txHash}` : `  rejected by the script: ${r.rejected}`);
+      if (r.txHash) {
+        tried.set(ref, r.txHash);
+        log(`  collected: ${r.txHash}`);
+      } else if (r.rejected) {
+        tried.set(ref, "rejected");
+        log(`  rejected by the validator: ${r.rejected}`);
+      } else {
+        // Not the validator: leave the state untried so the next round attempts it again.
+        log(`  not delivered, will retry: ${r.failed}`);
+      }
     }
     await sleep(20_000);
   }

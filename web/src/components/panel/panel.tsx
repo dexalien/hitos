@@ -1,11 +1,13 @@
 "use client";
 
 import {
+  ArrowLeftRight,
   ArrowUpRight,
   Check,
   Copy,
   KeyRound,
   Loader2,
+  LogOut,
   PenLine,
   Plus,
   Wallet,
@@ -39,7 +41,7 @@ import { explorer, isDeployed } from "@/lib/config";
 import { useMounted } from "@/lib/hooks";
 import { useT } from "@/lib/i18n";
 import { cn, short } from "@/lib/utils";
-import { assertTestnet, explainError, type ErrorKind, type Stage } from "@/lib/wallet-errors";
+import { assertTestnet, explainError, WrongSigner, type ErrorKind, type Stage } from "@/lib/wallet-errors";
 import { AgreementRow, actionsFor, type RowAction } from "./agreement-row";
 import { Story } from "./story";
 import { Tour } from "./tour";
@@ -53,6 +55,44 @@ type TxState = {
 };
 
 const failed = (e: unknown, stage: Stage): TxState => ({ phase: "error", error: explainError(e, stage) });
+
+/** How long an input this page spent stays hidden from the wallet's list: past that, the wallet has caught up. */
+const SPENT_TTL = 10 * 60_000;
+
+/** `txHash#index` of a CIP-30 UTxO (CBOR hex: [[hash, index], output]), or null if it reads otherwise. */
+function refOf(hex: string): string | null {
+  const h = hex.toLowerCase();
+  if (!h.startsWith("82825820")) return null;
+  const hash = h.slice(8, 72);
+  const head = parseInt(h.slice(72, 74), 16);
+  if (head < 24) return `${hash}#${head}`;
+  if (head === 0x18) return `${hash}#${parseInt(h.slice(74, 76), 16)}`;
+  if (head === 0x19) return `${hash}#${parseInt(h.slice(74, 78), 16)}`;
+  return null;
+}
+
+/** The wallet, with the inputs this page already spent left out of its UTxOs. Everything else passes through. */
+function withoutSpent(wallet: Cip30, spent: Map<string, number>): Cip30 {
+  const api = wallet as Cip30 & { getUtxos?: () => Promise<string[] | undefined> };
+  if (typeof api.getUtxos !== "function") return wallet;
+  return new Proxy(wallet, {
+    get(target, prop, receiver) {
+      if (prop !== "getUtxos") {
+        const v = Reflect.get(target, prop, receiver);
+        return typeof v === "function" ? v.bind(target) : v;
+      }
+      return async () => {
+        const list = await api.getUtxos!.call(target);
+        const now = Date.now();
+        for (const [k, at] of spent) if (now - at > SPENT_TTL) spent.delete(k);
+        return (list ?? []).filter((u) => {
+          const ref = typeof u === "string" ? refOf(u) : null;
+          return ref === null || !spent.has(ref);
+        });
+      };
+    },
+  });
+}
 
 /** One string per chain state: every spend gives the agreement a new UTxO. */
 const stateOf = (list: AgreementUtxo[] | null) =>
@@ -116,12 +156,13 @@ export function Panel() {
       .then(setProtocol)
       .catch(() => setProtocol(null));
     try {
-      const c = await makeContract(providerKey, wallet);
+      // Listing reads the script address only; it never needs the wallet.
+      const c = await makeContract(providerKey, null);
       setAgreements(await c.listAgreements());
     } catch (e) {
       setTx(failed(e, "read"));
     }
-  }, [live, providerKey, wallet]);
+  }, [live, providerKey]);
 
   useEffect(() => {
     void refresh();
@@ -159,7 +200,23 @@ export function Panel() {
     [agreements],
   );
 
+  /**
+   * Inputs this page's own transactions spent. A wallet can keep listing them for a while after
+   * the transaction lands, and a build that picks one is refused by the ledger.
+   */
+  const spentRef = useRef<Map<string, number>>(new Map());
+  const payer = useMemo(() => (wallet ? withoutSpent(wallet, spentRef.current) : null), [wallet]);
+
   const [walletError, setWalletError] = useState("");
+  const [showSwitch, setShowSwitch] = useState(false);
+  const disconnect = () => {
+    setWallet(null);
+    setMe(null);
+    setTx(null);
+    setDrawer(null);
+    setCosignFor(null);
+    setShowSwitch(false);
+  };
   const connect = async (id: string) => {
     setWalletError("");
     try {
@@ -196,6 +253,10 @@ export function Panel() {
       // The user may have switched the wallet to mainnet after connecting.
       await assertTestnet(wallet);
       const built = await build();
+      // A co-signature only helps if this account is one of the keys still missing.
+      if (me && built.missing.length > 0 && !built.missing.some((k) => k.keyHash === me)) {
+        throw new WrongSigner(me, built.missing.map((k) => k.keyHash));
+      }
       stage = "sign";
       setTx({ phase: "signing" });
       await built.sign({ signers: [wallet as never] });
@@ -205,6 +266,8 @@ export function Panel() {
       }
       stage = "submit";
       await built.submit();
+      const at = Date.now();
+      for (const u of built.inputs) spentRef.current.set(`${u.txHash}#${u.outputIndex}`, at);
       setTx({ phase: "sent", hash: built.txHash });
       // Follow the chain until the transaction shows up, then point at what changed.
       setWatch({ state: stateOf(agreements), until: Date.now() + 180_000 });
@@ -219,7 +282,7 @@ export function Panel() {
       return;
     }
     await run(async () => {
-      const c = await makeContract(providerKey, wallet);
+      const c = await makeContract(providerKey, payer);
       return action === "withdraw" ? c.withdraw(a) : c.expire(a);
     });
   };
@@ -293,6 +356,24 @@ export function Panel() {
                   {short(me, 6, 4)}
                 </span>
               </span>
+            ) : null}
+            {me ? (
+              <div className="relative inline-flex items-center gap-1">
+                <IconTip label={t.panel.switchAccount} onClick={() => setShowSwitch((v) => !v)} active={showSwitch}>
+                  <ArrowLeftRight className="size-4" aria-hidden />
+                </IconTip>
+                <IconTip label={t.panel.disconnect} onClick={disconnect}>
+                  <LogOut className="size-4" aria-hidden />
+                </IconTip>
+                {showSwitch ? (
+                  <div
+                    role="note"
+                    className="absolute right-0 top-full z-30 mt-2 w-72 rounded-xl border border-line bg-canvas p-4 text-sm normal-case leading-relaxed tracking-normal text-ink-soft shadow-2xl"
+                  >
+                    {t.panel.switchHelp}
+                  </div>
+                ) : null}
+              </div>
             ) : wallets.length > 0 ? (
               wallets.map((w) => (
                 <Button
@@ -431,7 +512,7 @@ export function Panel() {
                 onSubmit={async (input) => {
                   setDrawer(null);
                   await run(async () => {
-                    const c = await makeContract(providerKey, wallet);
+                    const c = await makeContract(providerKey, payer);
                     return (await c.open(input)).built;
                   });
                 }}
@@ -440,7 +521,7 @@ export function Panel() {
               <CosignFinish
                 onSign={async (partial) => {
                   setDrawer(null);
-                  await run(async () => (await makeContract(providerKey, wallet)).fromPartial(partial));
+                  await run(async () => (await makeContract(providerKey, payer)).fromPartial(partial));
                 }}
               />
             )}
@@ -472,7 +553,7 @@ export function Panel() {
                 setCosignFor(null);
                 await run(
                   async () => {
-                    const c = await makeContract(providerKey, wallet);
+                    const c = await makeContract(providerKey, payer);
                     return action === "refund"
                       ? c.refund(a, signers)
                       : c.setStatus(a, action === "pause" ? "Paused" : "Active", signers);
@@ -906,6 +987,40 @@ function OpenForm({
 }
 
 /** A dialog over the panel: Esc or the backdrop closes it, and the page behind does not scroll. */
+/** A 44px icon button whose name shows as a tooltip on hover and keyboard focus. */
+function IconTip({
+  label,
+  onClick,
+  active = false,
+  children,
+}: {
+  label: string;
+  onClick: () => void;
+  active?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      aria-pressed={active || undefined}
+      className={cn(
+        "group relative grid size-11 place-items-center rounded-full border border-line text-ink-soft transition-colors hover:border-ink-soft hover:text-ink focus-visible:text-ink",
+        active && "border-ink-soft text-ink",
+      )}
+    >
+      {children}
+      <span
+        role="tooltip"
+        className="pointer-events-none absolute right-0 top-full z-30 mt-2 whitespace-nowrap rounded-md border border-line bg-canvas px-2.5 py-1 text-xs text-ink opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+      >
+        {label}
+      </span>
+    </button>
+  );
+}
+
 function Modal({
   title,
   onClose,
@@ -916,8 +1031,15 @@ function Modal({
   children: ReactNode;
 }) {
   const box = useRef<HTMLDivElement>(null);
+  // The page re-renders every second (countdowns), handing a new onClose each time: keep the
+  // latest in a ref so the effect below runs once per opening. Re-running it would move focus
+  // back to the first field and scroll the form to the top while someone is typing.
+  const close = useRef(onClose);
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    close.current = onClose;
+  }, [onClose]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close.current();
     window.addEventListener("keydown", onKey);
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -926,7 +1048,7 @@ function Modal({
       window.removeEventListener("keydown", onKey);
       document.body.style.overflow = overflow;
     };
-  }, [onClose]);
+  }, []);
   return (
     <div
       className="fixed inset-0 z-50 flex items-end justify-center bg-canvas/70 backdrop-blur-sm sm:items-center sm:p-5"
