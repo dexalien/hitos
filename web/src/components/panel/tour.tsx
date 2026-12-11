@@ -13,24 +13,34 @@ type Rect = { top: number; left: number; width: number; height: number };
 
 /**
  * First-visit guided tour: each step spotlights a real element of the panel
- * (marked with `data-tour="…"`) and puts a short label next to it. Starts on
- * its own once the rows are on screen; the "How it works" button replays it.
+ * (marked with `data-tour="…"`) and puts a short label next to it. It never
+ * covers the panel on its own: the "How it works" button starts it, and shows
+ * a dot until the tour has been seen once. Steps whose element is not on
+ * screen (for example the provider key before a wallet is connected) are skipped.
  */
 export function Tour({ ready }: { ready: boolean }) {
   const { t } = useT();
-  const steps = t.panel.tour;
+  const all = t.panel.tour;
+  const [steps, setSteps] = useState(all);
+  const [unseen, setUnseen] = useState(false);
   const [step, setStep] = useState<number | null>(null);
   const [rect, setRect] = useState<Rect | null>(null);
   const [view, setView] = useState({ w: 0, h: 0 });
 
   useEffect(() => {
-    // `?tour=0` skips it, for screenshots and embeds.
+    // `?tour=0` hides the hint dot, for screenshots and embeds.
     const off = new URLSearchParams(window.location.search).get("tour") === "0";
-    if (ready && !off && window.localStorage.getItem(SEEN) !== "done") setStep(0);
-  }, [ready]);
+    setUnseen(!off && window.localStorage.getItem(SEEN) !== "done");
+  }, []);
+
+  const start = () => {
+    setSteps(all.filter((x) => document.querySelector(`[data-tour="${x.target}"]`)));
+    setStep(0);
+  };
 
   const close = useCallback(() => {
     window.localStorage.setItem(SEEN, "done");
+    setUnseen(false);
     setStep(null);
     setRect(null);
   }, []);
@@ -77,9 +87,19 @@ export function Tour({ ready }: { ready: boolean }) {
   const replay = (
     <button
       type="button"
-      onClick={() => setStep(0)}
-      className="label inline-flex min-h-11 items-center gap-2 rounded-full border border-line px-4 text-ink-soft transition-colors duration-200 ease-soft hover:border-ink-soft hover:text-ink"
+      onClick={start}
+      disabled={!ready}
+      className={cn(
+        "label relative inline-flex min-h-11 items-center gap-2 rounded-full border px-4 transition-colors duration-200 ease-soft hover:border-ink-soft hover:text-ink",
+        unseen ? "border-accent/60 text-ink" : "border-line text-ink-soft",
+      )}
     >
+      {unseen ? (
+        <span className="absolute -top-0.5 -right-0.5 flex size-2.5" aria-hidden>
+          <span className="absolute inline-flex size-full animate-ping rounded-full bg-accent opacity-60 motion-reduce:hidden" />
+          <span className="relative inline-flex size-2.5 rounded-full bg-accent" />
+        </span>
+      ) : null}
       <HelpCircle className="size-4" aria-hidden />
       {t.panel.tourReplay}
     </button>

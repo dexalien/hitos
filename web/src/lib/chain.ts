@@ -34,10 +34,21 @@ export function paymentKeyHash(addressHex: string): string {
   return addressHex.slice(2, 58);
 }
 
-/** Blockfrost project IDs carry their network as a prefix; anything else is a Koios token. */
+/**
+ * Which preprod indexer a pasted key belongs to:
+ * - a Blockfrost project ID carries its network as a prefix (`preprod…`);
+ * - a Demeter Blockfrost-port key (`blockfrost…` / `dmtr_…`) goes to Demeter's endpoint;
+ * - a full https URL is used as a Blockfrost-compatible endpoint;
+ * - anything else is a Koios token.
+ */
 export function makeProvider(key: string) {
   const k = key.trim();
-  return k.startsWith("preprod") ? new BlockfrostProvider(k) : new KoiosProvider("preprod", k);
+  if (k.startsWith("preprod")) return new BlockfrostProvider(k);
+  if (k.startsWith("https://")) return new BlockfrostProvider(k.replace(/\/$/, ""));
+  if (k.startsWith("blockfrost") || k.startsWith("dmtr_")) {
+    return new BlockfrostProvider(`https://${k}.cardano-preprod.blockfrost-m1.demeter.run/api/v0`);
+  }
+  return new KoiosProvider("preprod", k);
 }
 
 export const PROVIDER_STORAGE = "hitos.providerKey";
