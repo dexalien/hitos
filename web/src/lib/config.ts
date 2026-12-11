@@ -14,9 +14,13 @@ type Deployment = {
   settings: SettingsDeployment | null;
   hitos: HitosDeployment | null;
   transactions: Record<string, string>;
+  agent?: { address: string; keyHash: string };
 };
 
 export const preprod = deployment as Deployment;
+/** Key hashes of known executor agents (see off-chain/src/agent.ts). */
+export const agentKeys: string[] = (deployment as Deployment).agent ? [(deployment as Deployment).agent!.keyHash] : [];
+
 export const isDeployed = preprod.settings !== null && preprod.hitos !== null;
 
 /** Tested facts shown on the landing ribbon; kept in sync with `just test`. */

@@ -42,6 +42,7 @@ export function Panel() {
   const [tx, setTx] = useState<TxState | null>(null);
   const [cosignFor, setCosignFor] = useState<{ a: AgreementUtxo; action: RowAction } | null>(null);
   const [showOpen, setShowOpen] = useState(false);
+  const [view, setView] = useState<"live" | "sample">("live");
 
   useEffect(() => {
     const k = initialProviderKey();
@@ -52,7 +53,9 @@ export function Panel() {
     return () => clearInterval(id);
   }, []);
 
-  const live = isDeployed && providerKey !== "";
+  // Reading needs nothing; signing needs a wallet and a provider key.
+  const live = isDeployed && view === "live";
+  const canSign = live && providerKey !== "";
 
   const refresh = useCallback(async () => {
     if (!live) return;
@@ -109,8 +112,8 @@ export function Panel() {
   };
 
   const rows = useMemo(() => {
-    if (live && agreements) {
-      return agreements.map((a) => ({ key: a.tokenName, tokenName: a.tokenName, agreement: a.agreement, lovelace: lovelaceOf(a), utxo: a }));
+    if (live) {
+      return (agreements ?? []).map((a) => ({ key: a.tokenName, tokenName: a.tokenName, agreement: a.agreement, lovelace: lovelaceOf(a), utxo: a }));
     }
     return sampleAgreements(now).map((s) => ({ key: s.tokenName, ...s, utxo: null }));
   }, [live, agreements, now]);
@@ -124,7 +127,7 @@ export function Panel() {
             <p className="label text-ink-soft">{live ? "preprod" : t.panel.sample}</p>
             <h1 className="display mt-3 text-[clamp(2.4rem,6vw,4.5rem)]">{t.panel.title}</h1>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
+          <div data-tour="wallet" className="flex flex-wrap items-center gap-3">
             {me ? (
               <span className="label inline-flex min-h-11 items-center gap-2 rounded-full border border-line px-4 text-ink-soft">
                 <span className="size-1.5 rounded-full bg-accent" />
@@ -148,7 +151,7 @@ export function Panel() {
         </header>
 
         {/* Provider key: supplied by whoever runs the app. */}
-        <section className="grid gap-3 border-y border-line py-5 md:grid-cols-[13rem_1fr] md:gap-8">
+        <section data-tour="provider" className="grid gap-3 border-y border-line py-5 md:grid-cols-[13rem_1fr] md:gap-8">
           <p className="label flex items-center gap-2 pt-3 text-ink-soft">
             <KeyRound className="size-3.5" aria-hidden />
             {t.panel.provider}
@@ -178,9 +181,30 @@ export function Panel() {
           </div>
         </section>
 
-        {!live ? <p className="mt-8 text-sm text-ink-soft">{t.panel.sampleNote}</p> : null}
+        <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
+          {isDeployed ? (
+            <div data-tour="view" className="inline-flex rounded-full border border-line p-1" role="tablist">
+              {(["live", "sample"] as const).map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  role="tab"
+                  aria-selected={view === v}
+                  onClick={() => setView(v)}
+                  className={cn(
+                    "label min-h-9 rounded-full px-4 transition-colors duration-200 ease-soft",
+                    view === v ? "bg-ink text-canvas" : "text-ink-soft hover:text-ink",
+                  )}
+                >
+                  {t.panel.view[v]}
+                </button>
+              ))}
+            </div>
+          ) : null}
+          <p className="flex-1 text-sm text-ink-soft">{live ? t.panel.liveNote : t.panel.sampleNote}</p>
+          <Tour ready={mounted && rows.length > 0} />
+        </div>
 
-        <Tour />
 
         {tx ? <TxBanner tx={tx} onClose={() => setTx(null)} /> : null}
 
@@ -206,7 +230,8 @@ export function Panel() {
         ) : null}
 
         <ul className="mt-5">
-          {mounted && rows.length === 0 ? <li className="py-13 text-ink-soft">{t.panel.empty}</li> : null}
+          {mounted && live && agreements === null ? <li className="py-13 text-ink-soft">{t.panel.loading}</li> : null}
+          {mounted && rows.length === 0 && !(live && agreements === null) ? <li className="py-13 text-ink-soft">{t.panel.empty}</li> : null}
           {(mounted ? rows : []).map((r) => (
             <AgreementRow
               key={r.key}
@@ -216,12 +241,12 @@ export function Panel() {
               me={me}
               now={now}
               busy={tx?.phase === "building" || tx?.phase === "signing"}
-              onAction={live && r.utxo ? (act) => void onAction(r.utxo!, act) : undefined}
+              onAction={canSign && r.utxo ? (act) => void onAction(r.utxo!, act) : undefined}
             />
           ))}
         </ul>
 
-        {live && wallet && me ? (
+        {canSign && wallet && me ? (
           <div className="mt-13 grid gap-13 lg:grid-cols-2">
             <div>
               {showOpen ? (

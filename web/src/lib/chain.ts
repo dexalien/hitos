@@ -47,12 +47,22 @@ export function initialProviderKey(): string {
   return window.localStorage.getItem(PROVIDER_STORAGE) ?? process.env.NEXT_PUBLIC_PROVIDER_KEY ?? "";
 }
 
+/** Reads the script address through this site's /api/agreements: no key needed, read-only. */
+const publicReader = {
+  fetchAddressUTxOs: async () => {
+    const res = await fetch("/api/agreements", { cache: "no-store" });
+    const body = await res.json();
+    if (!res.ok) throw new Error(body.error ?? "Could not read preprod");
+    return body;
+  },
+};
+
 /** Loaded lazily: Mesh pulls WebAssembly that only runs in the browser. */
 export async function makeContract(providerKey: string, wallet: Cip30 | null): Promise<HitosContractType> {
   if (!preprod.settings) throw new Error("Not deployed on preprod yet");
   const { HitosContract } = await import("hitos-off-chain");
   return new HitosContract({
-    provider: makeProvider(providerKey),
+    provider: (providerKey ? makeProvider(providerKey) : publicReader) as never,
     network: "preprod",
     // Listing agreements never touches the wallet; building does.
     wallet: (wallet ?? {}) as never,
@@ -88,7 +98,7 @@ export function sampleAgreements(now: number): { tokenName: string; agreement: A
       lovelace: 45_000_000n,
       agreement: {
         funder: h("f1"),
-        executor: h("e1"),
+        executor: preprod.agent?.keyHash ?? h("e1"),
         members: [h("b1"), h("b2"), h("b3")],
         threshold: 2,
         milestones: [

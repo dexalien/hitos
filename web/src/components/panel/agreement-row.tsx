@@ -1,8 +1,8 @@
 "use client";
 
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Bot } from "lucide-react";
 import type { Agreement } from "@/lib/chain";
-import { explorer, preprod } from "@/lib/config";
+import { agentKeys, explorer, preprod } from "@/lib/config";
 import { useT } from "@/lib/i18n";
 import { cn, short } from "@/lib/utils";
 
@@ -40,6 +40,7 @@ export function AgreementRow({
   const { t, fmt } = useT();
   const paused = a.status === "Paused";
   const actions = onAction ? actionsFor(a, me, now) : [];
+  const isAgent = agentKeys.includes(a.executor);
   const unit = preprod.hitos ? preprod.hitos.policyId + tokenName : null;
 
   const who = (key: string) => (
@@ -54,6 +55,7 @@ export function AgreementRow({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <span
+            data-tour="status"
             className={cn(
               "label rounded-full px-2.5 py-1",
               paused ? "bg-pause/15 text-pause" : "bg-accent/15 text-accent",
@@ -77,7 +79,7 @@ export function AgreementRow({
       </div>
 
       {/* Milestone line: what is left, the next one highlighted. */}
-      <ol className="mt-6 flex items-center gap-0" aria-label={t.panel.fields.milestones}>
+      <ol data-tour="milestones" className="mt-6 flex items-center gap-0" aria-label={t.panel.fields.milestones}>
         {a.milestones.map((m, i) => {
           const isNext = i === 0;
           const unlocked = m.unlockAt <= now;
@@ -108,14 +110,22 @@ export function AgreementRow({
         })}
       </ol>
 
-      <dl className="mt-6 grid gap-x-8 gap-y-2 text-sm sm:grid-cols-2 lg:grid-cols-4">
+      <dl data-tour="parties" className="mt-6 grid gap-x-8 gap-y-2 text-sm sm:grid-cols-2 lg:grid-cols-4">
         <div className="flex justify-between gap-3 border-t border-line pt-2 sm:block">
           <dt className="label text-ink-soft">{t.panel.fields.funder}</dt>
           <dd className="sm:mt-1">{who(a.funder)}</dd>
         </div>
         <div className="flex justify-between gap-3 border-t border-line pt-2 sm:block">
           <dt className="label text-ink-soft">{t.panel.fields.executor}</dt>
-          <dd className="sm:mt-1">{who(a.executor)}</dd>
+          <dd className="flex items-center gap-2 sm:mt-1">
+            {who(a.executor)}
+            {isAgent ? (
+              <span className="label inline-flex items-center gap-1 rounded-full bg-wash px-2 py-0.5 text-ink">
+                <Bot className="size-3" aria-hidden />
+                {t.panel.agent.badge}
+              </span>
+            ) : null}
+          </dd>
         </div>
         <div className="flex justify-between gap-3 border-t border-line pt-2 sm:block">
           <dt className="label text-ink-soft">
@@ -128,6 +138,13 @@ export function AgreementRow({
           <dd className="font-mono text-xs text-ink-soft sm:mt-1">{fmt.date(a.expireAt)}</dd>
         </div>
       </dl>
+
+      {isAgent ? (
+        <p className={cn("mt-5 flex items-center gap-2 text-sm", paused ? "text-pause" : "text-ink-soft")}>
+          <Bot className="size-4 shrink-0" aria-hidden />
+          {paused ? t.panel.agent.paused : t.panel.agent.active}
+        </p>
+      ) : null}
 
       {actions.length > 0 ? (
         <div className="mt-6 flex flex-wrap gap-3">

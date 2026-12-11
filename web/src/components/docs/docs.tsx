@@ -70,7 +70,7 @@ function Section({ id, n, title, children }: { id: string; n: string; title: str
 export function Docs() {
   const { t } = useT();
   const d = t.docs;
-  const ids = ["actions", "security", "library", "deployment", "scope", "run"] as const;
+  const ids = ["actions", "security", "agent", "library", "deployment", "scope", "run"] as const;
 
   const deployRows: string[][] = [];
   if (isDeployed && preprod.hitos && preprod.settings) {
@@ -115,7 +115,45 @@ export function Docs() {
           <Table head={d.securityHead} rows={d.security} mono={2} />
         </Section>
 
-        <Section id="library" n="03" title={d.toc.library}>
+        <Section id="agent" n="03" title={d.toc.agent}>
+          <p className="mt-6 max-w-3xl text-ink-soft">
+            <Rich text={d.agentLead} />
+          </p>
+          <div className="mt-8 overflow-x-auto">
+            <table className="w-full min-w-[40rem] border-collapse text-left text-sm">
+              <thead>
+                <tr className="border-b border-line">
+                  {d.agentHead.map((h) => (
+                    <th key={h} className="label py-3 pr-5 font-normal text-ink-soft">{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {d.agentSteps.map(([step, who, key]) => {
+                  const hash = key ? preprod.transactions[key] : undefined;
+                  return (
+                    <tr key={step} className="border-b border-line odd:bg-surface/50">
+                      <td className="py-4 pr-5 align-top font-medium">{step}</td>
+                      <td className="py-4 pr-5 align-top text-ink-soft">{who}</td>
+                      <td className="py-4 pr-5 align-top font-mono text-xs">
+                        {hash ? (
+                          <a href={explorer.tx(hash)} className="inline-flex items-center gap-1 text-ink-soft hover:text-accent">
+                            {hash.slice(0, 12)}…
+                            <ArrowUpRight className="size-3 shrink-0" aria-hidden />
+                          </a>
+                        ) : (
+                          <span className="text-pause">{d.agentRejected}</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </Section>
+
+        <Section id="library" n="04" title={d.toc.library}>
           <ul className="mt-8 divide-y divide-line border-y border-line">
             {d.library.map((l) => (
               <li key={l.k} className="grid gap-2 py-5 md:grid-cols-[10rem_1fr] md:gap-6">
@@ -128,7 +166,7 @@ export function Docs() {
           </ul>
         </Section>
 
-        <Section id="deployment" n="04" title={d.toc.deployment}>
+        <Section id="deployment" n="05" title={d.toc.deployment}>
           {deployRows.length > 0 ? (
             <div className="mt-8 overflow-x-auto">
               <table className="w-full border-collapse text-left text-sm">
@@ -159,11 +197,11 @@ export function Docs() {
           )}
         </Section>
 
-        <Section id="scope" n="05" title={d.toc.scope}>
+        <Section id="scope" n="06" title={d.toc.scope}>
           <Table head={d.scopeHead} rows={d.scope} />
         </Section>
 
-        <Section id="run" n="06" title={d.toc.run}>
+        <Section id="run" n="07" title={d.toc.run}>
           <pre className="mt-8 overflow-x-auto rounded-2xl border border-line bg-surface p-5 font-mono text-sm leading-7 text-ink">
             {d.run.join("\n")}
           </pre>

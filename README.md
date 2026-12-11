@@ -46,7 +46,7 @@ Built at the Cardano DevX Hackathon (10–13 Dec 2026), scaffolded with cardano-
 - **What it does.** Releases each tranche to the executor on its date without anyone signing off, and lets a committee stop the next tranche when there is a dispute.
 - **Agents welcome.** The executor can be a person or an automated agent. The agreement is the agent's policy: how much, when and to whom. The agent acts on its own inside it, and people keep the brake. [Run on preprod](#an-agent-as-executor).
 - **What keeps it safe.** A unique thread token per agreement, dates checked against the transaction's validity range, the whole continuation datum compared, a 2-of-3 signature check from ContractsLibrary, and a protocol-wide brake read from the Settings UTxO.
-- **How to try it.** Open the live app: without a wallet it shows a read-only sample; with a CIP-30 wallet on preprod and a provider key it lists and acts on real agreements.
+- **How to try it.** Open the live app: with nothing installed it reads the real agreements on preprod, and a **Sample** tab shows every state at a glance; with a CIP-30 wallet on preprod and a provider key it also acts on them.
 - **What is not real.** The demo committee is three accounts of one test wallet and the demo dates are minutes apart. Contracts, tokens, signatures and transactions are real. See [the table below](#what-is-real-and-what-is-simulated).
 
 ## The problem
@@ -193,10 +193,10 @@ The CIP-57 blueprint is the only interface between on-chain and off-chain: the o
 
 ## Try it
 
-1. Open https://hitos-ten.vercel.app/app. Without a wallet you see a read-only sample: one active agreement and one paused.
+1. Open https://hitos-ten.vercel.app/app. With no wallet and no key, **Live · preprod** lists the agreements open at the script address, read through a public indexer. **Sample** shows fixed example data: one active agreement and one paused, whose executor is the agent.
 2. To act on real agreements, install Lace or Eternl, switch it to **preprod**, and get test ADA from the [Cardano testnet faucet](https://docs.cardano.org/cardano-testnets/tools/faucet).
 3. Paste a preprod [Blockfrost](https://blockfrost.io) project ID or a Koios token in **Provider key**. It stays in your browser.
-4. Press **Connect wallet**. The panel lists the agreements at the script address and shows only the buttons your key can use in each one.
+4. Press **Connect wallet**. Each agreement now shows only the buttons your key can use in it.
 5. Open **New agreement** with your own key hash as executor (shown at the top of the panel), three committee key hashes, and a first milestone a few minutes ahead. When its date passes, **Withdraw next milestone** appears.
 6. For a committee action, the first member presses **Pause**, picks the second member and signs, then copies the partially signed transaction to them. The second member pastes it under **Co-sign a transaction**, signs and submits.
 
@@ -241,7 +241,7 @@ To deploy your own instance, set `MNEMONIC` (a funded preprod test wallet) and `
 | The validator, thread tokens, committee check and Settings brake, on preprod | The demo committee is three accounts of one test wallet, so one person can produce every signature |
 | Eight demo transactions (Settings launch, open, withdraw, pause, resume, a second open, its pause and its refund) and the executor-agent run | Demo dates are minutes apart instead of weeks |
 | Every branch, including rejected attempts, exercised on a Yaci devnet; on preprod, the agent's withdrawal while paused fails evaluation against the deployed script | Rejected attempts leave no transaction on preprod by design: they cannot be submitted |
-| The web app builds and submits real transactions with a CIP-30 wallet | Without a wallet or provider key the panel shows fixed example data |
+| The web app reads the script address with no key and builds and submits real transactions with a CIP-30 wallet | The **Sample** tab shows fixed example data |
 
 ## What comes next
 

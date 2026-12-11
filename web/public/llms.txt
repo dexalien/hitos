@@ -7,5 +7,5 @@
 - Off-chain: MeshJS 2 TxBuilder
 - Executor agent: off-chain/src/agent.ts collects tranches unattended; while an agreement is paused the validator rejects its withdrawals (run on preprod, see README)
 - Docs: /docs
-- App: /app (read-only sample without a wallet)
+- App: /app (reads real preprod agreements with no wallet or key; a Sample tab shows fixed example data)
 - Source: https://github.com/dexalien/hitos
