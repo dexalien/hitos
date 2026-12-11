@@ -136,6 +136,8 @@ Run on preprod with `just agent-demo` (watch mode: `just agent`):
 | Collect tranche 2 | agent | [`d6d10ba6…`](https://preprod.cardanoscan.io/transaction/d6d10ba6b58b193821119332843434305a88929f3d8ddb97910dfe99f23df111) |
 | Collect tranche 3; the agreement closes and its token is burned | agent | [`31a216a8…`](https://preprod.cardanoscan.io/transaction/31a216a870794e4c482ead7b872b321bbaf6b8e1d2113fbcd60cd5aa034f52ae) |
 
+A second agreement for the agent stays open on preprod, paused by the committee, so the live app shows an agent held by people: [opened](https://preprod.cardanoscan.io/transaction/38afdf5afce1d3e0cdd74fe310772f761e12ddded8e416578c16049e3853c25b) and [paused](https://preprod.cardanoscan.io/transaction/e545794b00c3479ace18635c3f1c5e79b1acf98155aa1eac1796c6e7cad6c54f) with `npx tsx src/agent.ts --showcase`.
+
 ## The record on chain
 
 Every agreement is one UTxO at the script address with an inline datum, so its whole state can be read from any explorer:
@@ -150,7 +152,7 @@ Every agreement is one UTxO at the script address with an inline datum, so its w
 | `expire_at` | `Int` (POSIX ms) | from then on the funder can recover the rest |
 | `status` | `Active \| Paused` | dispute state of this agreement |
 
-To follow one agreement, open the [thread-token policy](https://preprod.cardanoscan.io/tokenPolicy/c2167651fa4b47fc898994b949d3c56f40be05060f931734759b963e) on Cardanoscan: each token is one agreement, and its history lists every transaction that moved it. All demo transactions are also in [`deployments/preprod.json`](deployments/preprod.json).
+To follow one agreement, open the [thread-token policy](https://preprod.cardanoscan.io/tokenPolicy/c2167651fa4b47fc898994b949d3c56f40be05060f931734759b963e) on Cardanoscan: each token is one agreement, and its history lists every transaction that moved it. All demo transactions are also in [`deployments/preprod.json`](deployments/preprod.json). In the app, **On-chain history** shows the same record for each open agreement, decoded from chain data.
 
 ## What the hackathon asks for, and where it is
 
@@ -193,7 +195,7 @@ The CIP-57 blueprint is the only interface between on-chain and off-chain: the o
 
 ## Try it
 
-1. Open https://hitos-ten.vercel.app/app. With no wallet and no key, **Live · preprod** lists the agreements open at the script address, read through a public indexer. **Sample** shows fixed example data: one active agreement and one paused, whose executor is the agent.
+1. Open https://hitos-ten.vercel.app/app. With no wallet and no key, **Live · preprod** lists the agreements open at the script address, read through a public indexer. **Sample** shows fixed example data: one active agreement and one paused, whose executor is the agent. Under each live agreement, **On-chain history** lists every transaction that moved it, with the action decoded from the redeemer the validator ran and the script budget it used.
 2. To act on real agreements, install Lace or Eternl, switch it to **preprod**, and get test ADA from the [Cardano testnet faucet](https://docs.cardano.org/cardano-testnets/tools/faucet).
 3. Paste a preprod [Blockfrost](https://blockfrost.io) project ID or a Koios token in **Provider key**. It stays in your browser.
 4. Press **Connect wallet**. Each agreement now shows only the buttons your key can use in it.

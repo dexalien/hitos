@@ -5,6 +5,7 @@
 // agent behaving.
 //
 //   npx tsx src/agent.ts          watch every agreement whose executor is the agent
+//   npx tsx src/agent.ts --showcase   open a long-lived agreement for the agent and pause it
 //   npx tsx src/agent.ts --demo   open one for the agent on preprod and run the
 //                                 story: collect, get paused, get blocked, resume,
 //                                 collect the rest. Recorded in ../deployments/preprod.json
@@ -78,7 +79,8 @@ async function main() {
     }
   };
 
-  if (!process.argv.includes("--demo")) return watch(asAgent, agent.key, attempt);
+  const showcase = process.argv.includes("--showcase");
+  if (!process.argv.includes("--demo") && !showcase) return watch(asAgent, agent.key, attempt);
 
   // ------------------------------- demo story --------------------------------
   const record: Record_ = JSON.parse(readFileSync(OUT, "utf8"));
@@ -112,6 +114,36 @@ async function main() {
   const m1 = { w: funder, key: resolvePaymentKeyHash(funderAddress) };
   const m2 = await account(1);
   const m3 = await account(2);
+
+  // Showcase: a long-lived agreement for the agent, left paused by the
+  // committee, so the live panel shows an agent held by people.
+  if (showcase) {
+    if (!done("Showcase: open agreement for the agent")) {
+      const now = Date.now();
+      const a = await asFunder.open({
+        funder: m1.key,
+        executor: agent.key,
+        members: [m1.key, m2.key, m3.key],
+        threshold: 2,
+        milestones: [
+          { amount: 4n * ADA, unlockAt: now + 3 * DAY },
+          { amount: 4n * ADA, unlockAt: now + 17 * DAY },
+          { amount: 4n * ADA, unlockAt: now + 31 * DAY },
+        ],
+        expireAt: now + 90 * DAY,
+      });
+      record.demo = { ...record.demo, showcase: a.tokenName };
+      write();
+      await step("Showcase: open agreement for the agent", a.built);
+    }
+    const token = record.demo!.showcase;
+    if (!done("Showcase: committee pauses the agent")) {
+      const a = await settle(token, () => true);
+      await step("Showcase: committee pauses the agent", await asFunder.setStatus(a, "Paused", [m1.key, m3.key]), [m1.w, m3.w]);
+    }
+    log(`Done. Recorded in ${OUT}`);
+    return;
+  }
 
   // 1. Fees for the agent: it signs and pays its own transactions.
   if (!done("Agent: fund fees")) {

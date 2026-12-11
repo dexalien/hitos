@@ -241,6 +241,7 @@ export function Panel() {
               me={me}
               now={now}
               busy={tx?.phase === "building" || tx?.phase === "signing"}
+              live={live && Boolean(r.utxo)}
               onAction={canSign && r.utxo ? (act) => void onAction(r.utxo!, act) : undefined}
             />
           ))}

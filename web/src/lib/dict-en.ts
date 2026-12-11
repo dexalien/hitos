@@ -2,17 +2,17 @@ export const en = {
   meta: {
     title: "Hitos — Paid by milestone, paused by people",
     description:
-      "Optimistic milestone payments on Cardano: the executor withdraws each tranche on its date, and a 2-of-3 committee can pause, resume or refund. Built with cardano-init and ContractsLibrary.",
+      "Optimistic milestone payments on Cardano for people and AI agents: the executor withdraws each tranche on its date, and a 2-of-3 committee can pause, resume or refund. Built with cardano-init and ContractsLibrary.",
   },
   nav: { app: "Open the app", docs: "Docs", repo: "GitHub" },
   hero: {
     eyebrow: "Cardano · preprod · Aiken + MeshJS",
     line1: "Paid by milestone.",
     line2: "Paused by people.",
-    body: "Lock the budget once. Each tranche releases itself on its date, unless the committee raises a hand first.",
+    body: "Lock the budget once. Each tranche releases itself on its date, to a person or an AI agent, unless the committee raises a hand first.",
     cta: "Open the app",
     how: "How it works",
-    note: "Runs on preprod. Without a wallet you can browse a read-only sample.",
+    note: "Runs on preprod. The app reads real agreements with no wallet needed.",
   },
   ribbon: {
     checks: "on-chain checks",
@@ -54,7 +54,7 @@ export const en = {
     title: "Under the hood",
     items: [
       { k: "Thread token", text: "one unique token per agreement, so fake UTxOs are ignored", href: "/docs#security" },
-      { k: "Validity range", text: "dates are checked against the transaction's lower bound", href: "/docs#actions" },
+      { k: "Agent executor", text: "an agent collects on its own; while paused, the validator rejects it", href: "/docs#agent" },
       { k: "2-of-3 committee", text: "ContractsLibrary's members_signed decides who can pause", href: "/docs#library" },
       { k: "Settings brake", text: "one flag stops every withdrawal at once", href: "/docs#library" },
     ],
@@ -63,7 +63,7 @@ export const en = {
     title: "Who does what",
     items: [
       { name: "Funder", line: "locks the budget, and recovers it if nobody acts before expiry." },
-      { name: "Executor", line: "withdraws each tranche once its date has passed." },
+      { name: "Executor", line: "a person or an AI agent: withdraws each tranche once its date has passed." },
       { name: "Committee", line: "pauses on dispute, then resumes or refunds, with 2 of 3 signatures." },
       { name: "Operator", line: "can brake the whole protocol through the Settings flag." },
     ],
@@ -200,6 +200,14 @@ export const en = {
       submit: "Fund agreement",
     },
     tx: { building: "Building…", signing: "Waiting for the wallet…", sent: "Submitted", view: "View on Cardanoscan" },
+    history: {
+      title: "On-chain history",
+      loading: "Reading the chain…",
+      error: "Could not read the history right now.",
+      budget: "script budget",
+      note: "Each action is decoded from the redeemer the validator ran, read from preprod.",
+      actions: { Open: "Opened", Withdraw: "Tranche withdrawn", Pause: "Paused by the committee", Resume: "Resumed by the committee", Refund: "Refunded to the funder", Expire: "Recovered after expiry", Other: "Transaction" },
+    },
     tour: [
       { target: "view", title: "Live or sample", text: "Live reads the agreements open on preprod right now, with nothing installed. Sample shows every state with example data." },
       { target: "status", title: "One row, one agreement", text: "Active: each tranche pays out on its date. Paused: the committee stopped it and nothing moves until it resumes or refunds." },

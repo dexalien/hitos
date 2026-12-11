@@ -4,17 +4,17 @@ export const es: Dict = {
   meta: {
     title: "Hitos — Cobro por hitos, pausa entre todos",
     description:
-      "Pagos optimistas por hitos en Cardano: el ejecutor cobra cada tramo en su fecha y un comité 2 de 3 puede pausar, reanudar o reembolsar. Hecho con cardano-init y ContractsLibrary.",
+      "Pagos optimistas por hitos en Cardano para personas y agentes de IA: el ejecutor cobra cada tramo en su fecha y un comité 2 de 3 puede pausar, reanudar o reembolsar. Hecho con cardano-init y ContractsLibrary.",
   },
   nav: { app: "Abrir la app", docs: "Docs", repo: "GitHub" },
   hero: {
     eyebrow: "Cardano · preprod · Aiken + MeshJS",
     line1: "Cobro por hitos.",
     line2: "Pausa entre todos.",
-    body: "Se bloquea el presupuesto una vez. Cada tramo se libera solo en su fecha, salvo que el comité levante la mano antes.",
+    body: "Se bloquea el presupuesto una vez. Cada tramo se libera solo en su fecha, para una persona o un agente de IA, salvo que el comité levante la mano antes.",
     cta: "Abrir la app",
     how: "Cómo funciona",
-    note: "Corre en preprod. Sin billetera se puede recorrer una muestra de solo lectura.",
+    note: "Corre en preprod. La app lee acuerdos reales sin necesidad de billetera.",
   },
   ribbon: {
     checks: "checks on-chain",
@@ -56,7 +56,7 @@ export const es: Dict = {
     title: "Por dentro",
     items: [
       { k: "Thread token", text: "un token único por acuerdo, así se ignoran los UTxO falsos", href: "/docs#security" },
-      { k: "Rango de validez", text: "las fechas se comparan con la cota inferior de la transacción", href: "/docs#actions" },
+      { k: "Agente executor", text: "un agente cobra solo; mientras está pausado, el validador lo rechaza", href: "/docs#agent" },
       { k: "Comité 2 de 3", text: "members_signed de ContractsLibrary decide quién puede pausar", href: "/docs#library" },
       { k: "Freno Settings", text: "un flag frena todos los cobros a la vez", href: "/docs#library" },
     ],
@@ -65,7 +65,7 @@ export const es: Dict = {
     title: "Quién hace qué",
     items: [
       { name: "Financista", line: "bloquea el presupuesto y lo recupera si nadie actúa antes del vencimiento." },
-      { name: "Ejecutor", line: "cobra cada tramo cuando pasó su fecha." },
+      { name: "Ejecutor", line: "una persona o un agente de IA: cobra cada tramo cuando pasó su fecha." },
       { name: "Comité", line: "pausa ante una disputa y después reanuda o reembolsa, con 2 de 3 firmas." },
       { name: "Operador", line: "puede frenar todo el protocolo con el flag de Settings." },
     ],
@@ -202,6 +202,14 @@ export const es: Dict = {
       submit: "Fondear acuerdo",
     },
     tx: { building: "Armando…", signing: "Esperando a la billetera…", sent: "Enviada", view: "Ver en Cardanoscan" },
+    history: {
+      title: "Historial on-chain",
+      loading: "Leyendo la cadena…",
+      error: "No se pudo leer el historial ahora.",
+      budget: "presupuesto del script",
+      note: "Cada acción se decodifica del redeemer que ejecutó el validador, leído de preprod.",
+      actions: { Open: "Abierto", Withdraw: "Tramo cobrado", Pause: "Pausado por el comité", Resume: "Reanudado por el comité", Refund: "Reembolsado al funder", Expire: "Recuperado al vencer", Other: "Transacción" },
+    },
     tour: [
       { target: "view", title: "En vivo o ejemplo", text: "En vivo lee los acuerdos abiertos en preprod ahora mismo, sin instalar nada. Ejemplo muestra todos los estados con datos de muestra." },
       { target: "status", title: "Una fila, un acuerdo", text: "Activo: cada tramo se paga en su fecha. Pausado: el comité lo frenó y nada se mueve hasta que se reanude o se reembolse." },

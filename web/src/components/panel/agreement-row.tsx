@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowUpRight, Bot } from "lucide-react";
+import { ArrowUpRight, Bot, ChevronDown } from "lucide-react";
+import { useState } from "react";
 import type { Agreement } from "@/lib/chain";
 import { agentKeys, explorer, preprod } from "@/lib/config";
 import { useT } from "@/lib/i18n";
@@ -28,6 +29,7 @@ export function AgreementRow({
   now,
   onAction,
   busy,
+  live,
 }: {
   tokenName: string;
   agreement: Agreement;
@@ -36,6 +38,8 @@ export function AgreementRow({
   now: number;
   onAction?: (action: RowAction) => void;
   busy?: boolean;
+  /** Real on-chain agreement: its history can be read. */
+  live?: boolean;
 }) {
   const { t, fmt } = useT();
   const paused = a.status === "Paused";
@@ -146,6 +150,8 @@ export function AgreementRow({
         </p>
       ) : null}
 
+      {live ? <History tokenName={tokenName} /> : null}
+
       {actions.length > 0 ? (
         <div className="mt-6 flex flex-wrap gap-3">
           {actions.map((act) => (
@@ -169,5 +175,73 @@ export function AgreementRow({
         </div>
       ) : null}
     </li>
+  );
+}
+
+type HistoryRow = { hash: string; time: number; action: string; mem: number; steps: number };
+
+/** Every transaction that moved this agreement, decoded from the redeemer the validator ran. */
+function History({ tokenName }: { tokenName: string }) {
+  const { t, fmt } = useT();
+  const [open, setOpen] = useState(false);
+  const [rows, setRows] = useState<HistoryRow[] | null>(null);
+  const [error, setError] = useState(false);
+
+  const toggle = async () => {
+    setOpen(!open);
+    if (rows || open) return;
+    try {
+      const res = await fetch(`/api/history?token=${tokenName}`, { cache: "no-store" });
+      if (!res.ok) throw new Error();
+      setRows(await res.json());
+    } catch {
+      setError(true);
+    }
+  };
+
+  const tone = (action: string) =>
+    action === "Pause" ? "text-pause" : action === "Withdraw" || action === "Resume" ? "text-accent" : "text-ink";
+
+  return (
+    <div className="mt-5">
+      <button
+        type="button"
+        onClick={() => void toggle()}
+        aria-expanded={open}
+        className="label inline-flex min-h-11 items-center gap-2 text-ink-soft transition-colors duration-200 ease-soft hover:text-ink"
+      >
+        <ChevronDown className={cn("size-4 transition-transform duration-200 ease-soft", open && "rotate-180")} aria-hidden />
+        {t.panel.history.title}
+      </button>
+      {open ? (
+        <div className="mt-2 rounded-2xl border border-line bg-surface/60 p-4 sm:p-5">
+          {error ? <p className="text-sm text-danger">{t.panel.history.error}</p> : null}
+          {!rows && !error ? <p className="text-sm text-ink-soft">{t.panel.history.loading}</p> : null}
+          {rows ? (
+            <ol className="relative space-y-4 border-l border-line pl-5">
+              {rows.map((r) => (
+                <li key={r.hash} className="relative">
+                  <span className={cn("absolute top-1.5 -left-[1.6rem] size-2.5 rounded-full border-2 border-canvas", r.action === "Pause" ? "bg-pause" : "bg-accent")} />
+                  <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                    <span className={cn("font-medium", tone(r.action))}>
+                      {t.panel.history.actions[r.action as keyof typeof t.panel.history.actions] ?? r.action}
+                    </span>
+                    <span className="text-xs text-ink-soft">{fmt.date(r.time)}</span>
+                    <a href={explorer.tx(r.hash)} className="inline-flex items-center gap-1 font-mono text-xs text-ink-soft hover:text-accent">
+                      {short(r.hash)}
+                      <ArrowUpRight className="size-3" aria-hidden />
+                    </a>
+                  </div>
+                  <p className="mt-1 font-mono text-[11px] text-ink-soft">
+                    {t.panel.history.budget} · {fmt.num(r.mem)} mem · {fmt.num(r.steps)} steps
+                  </p>
+                </li>
+              ))}
+            </ol>
+          ) : null}
+          <p className="mt-4 text-xs text-ink-soft">{t.panel.history.note}</p>
+        </div>
+      ) : null}
+    </div>
   );
 }
