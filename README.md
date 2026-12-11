@@ -161,7 +161,7 @@ To follow one agreement, open the [thread-token policy](https://preprod.cardanos
 | Public repository created after the opening | created 10 Dec 2026, 13:39 UTC |
 | First commit is the cardano-init output, untouched | [`d2decf0`](https://github.com/dexalien/hitos/commit/d2decf0): `cardano-init 0.6.1 --contracts-library --devnet yaci` |
 | Uses ContractsLibrary | Settings read in the validator; `smart_wallet/checks.members_signed` for the committee; `@contracts-library/meshjs` for the Settings transactions |
-| `just build` and `just test` pass, including the devnet end-to-end tests | 35 Aiken checks, 13 off-chain tests, and two end-to-end tests on Yaci DevKit ([Hitos](off-chain/src/hitos.integration.test.ts) and the template's) |
+| `just build` and `just test` pass, including the devnet end-to-end tests | 35 Aiken checks, 11 off-chain unit tests, and two end-to-end tests on Yaci DevKit ([Hitos](off-chain/src/hitos.integration.test.ts) and the template's) |
 | Our own tests for our validators | 28 tests in [`hitos.ak`](on-chain/validators/hitos.ak) |
 | Validators on preprod, with addresses and policy IDs in the README | the table at the top of this page |
 | Team members and an overview in the README | [Team](#team) and this page |
@@ -189,13 +189,15 @@ The CIP-57 blueprint is the only interface between on-chain and off-chain: the o
 | [`off-chain/src/hitos.ts`](off-chain/src/hitos.ts) | Transaction builders: open, withdraw, pause/resume, refund, expire, co-sign |
 | [`off-chain/src/hitos.integration.test.ts`](off-chain/src/hitos.integration.test.ts) | Devnet end-to-end test of every branch |
 | [`off-chain/src/deploy-preprod.ts`](off-chain/src/deploy-preprod.ts) | Preprod deploy and demo lifecycle |
+| [`off-chain/src/agent.ts`](off-chain/src/agent.ts) | Executor agent: watch mode, the preprod demo run and the showcase agreement |
+| [`web/src/app/api/`](web/src/app/api/) | Read-only routes: open agreements and each agreement's history, decoded from Koios |
 | [`web/`](web/) | The web app: landing, docs and agreements panel |
 | [`deployments/preprod.json`](deployments/preprod.json) | Every preprod identifier and transaction |
 | [`spec/hitos.md`](spec/hitos.md) | Protocol specification |
 
 ## Try it
 
-1. Open https://hitos-ten.vercel.app/app. With no wallet and no key, **Live · preprod** lists the agreements open at the script address, read through a public indexer. **Sample** shows fixed example data: one active agreement and one paused, whose executor is the agent. Under each live agreement, **On-chain history** lists every transaction that moved it, with the action decoded from the redeemer the validator ran and the script budget it used.
+1. Open https://hitos-ten.vercel.app/app. A short guided tour labels each part of the screen on the first visit. With no wallet and no key, **Live · preprod** lists the agreements open at the script address, read through a public indexer: one run by a person and one whose executor is the agent, paused by the committee. **Sample** shows fixed example data, and **▶ Story** replays the agent run step by step, including the rejected withdrawal. Under each live agreement, **On-chain history** lists every transaction that moved it, with the action decoded from the redeemer the validator ran and the script budget it used.
 2. To act on real agreements, install Lace or Eternl, switch it to **preprod**, and get test ADA from the [Cardano testnet faucet](https://docs.cardano.org/cardano-testnets/tools/faucet).
 3. Paste a preprod [Blockfrost](https://blockfrost.io) project ID or a Koios token in **Provider key**. It stays in your browser.
 4. Press **Connect wallet**. Each agreement now shows only the buttons your key can use in it.
@@ -203,14 +205,14 @@ The CIP-57 blueprint is the only interface between on-chain and off-chain: the o
 6. For a committee action, the first member presses **Pause**, picks the second member and signs, then copies the partially signed transaction to them. The second member pastes it under **Co-sign a transaction**, signs and submits.
 
 <p align="center">
-  <img src="docs/media/app.png" alt="The agreements panel in read-only sample mode: an active agreement with 30 ADA and two milestones, and a paused one with 45 ADA and three milestones, each with its funder, executor, committee and expiry." width="820" />
+  <img src="docs/media/app.png" alt="The agreements panel reading preprod with no wallet: an active agreement with 5 ADA left, and a 12 ADA agreement whose executor is an AI agent, paused by the committee, with a note that the validator rejects its withdrawals while paused." width="820" />
 </p>
 
 | Screen | Address | What it is for |
 |---|---|---|
 | Landing | [`/`](https://hitos-ten.vercel.app) | The idea in one picture and the protocol diagram |
 | Docs | [`/docs`](https://hitos-ten.vercel.app/docs) | Actions, attacks, ContractsLibrary usage, deployment and scope |
-| Agreements | [`/app`](https://hitos-ten.vercel.app/app) | List, open and act on agreements |
+| Agreements | [`/app`](https://hitos-ten.vercel.app/app) | Live agreements with their on-chain history, the Story replay, and every action with a wallet |
 
 ## Two-minute walkthrough
 
@@ -219,8 +221,8 @@ The CIP-57 blueprint is the only interface between on-chain and off-chain: the o
 | 1 | 0:00 | Landing, the milestone line | Paying in instalments means trusting one side. Hitos releases each tranche on its date, and a committee can stop the next one. |
 | 2 | 0:20 | "How it works", steps 1–2 | The funder locks the budget once; the executor withdraws when the date passes. Nobody approves it. |
 | 3 | 0:40 | Steps 3–5 | Two of three members pause on a dispute, then resume or refund. The Settings brake stops everything at once. |
-| 4 | 1:00 | `/app` with a wallet | The real agreement on preprod: one milestone withdrawn, paused, resumed. |
-| 5 | 1:25 | Cardanoscan, the pause transaction | Two required signers; the datum changed only its status. |
+| 4 | 1:00 | `/app`, Live, On-chain history | Real agreements on preprod, read with no wallet. Each step is decoded from the redeemer the validator ran. |
+| 5 | 1:20 | `/app`, ▶ Story | The executor can be an AI agent. It collects on its own; when the committee pauses, its withdrawal is rejected by the validator. |
 | 6 | 1:45 | README, guardrails table | Every rule has a test, and every branch ran end to end on a devnet. |
 
 ## Run it locally
@@ -253,6 +255,7 @@ To deploy your own instance, set `MNEMONIC` (a funded preprod test wallet) and `
 | Committee rotation | replace a member without closing the agreement |
 | An indexer for agreements | the panel reads every UTxO at the script address, which does not scale to thousands |
 | Partial refunds | split what is left between funder and executor after a dispute |
+| Delivery checks for agents | let an oracle or a reviewer's signature gate a tranche, for agents paid per job |
 
 ## Stack
 

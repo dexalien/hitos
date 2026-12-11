@@ -24,7 +24,9 @@ export function Tour({ ready }: { ready: boolean }) {
   const [view, setView] = useState({ w: 0, h: 0 });
 
   useEffect(() => {
-    if (ready && window.localStorage.getItem(SEEN) !== "done") setStep(0);
+    // `?tour=0` skips it, for screenshots and embeds.
+    const off = new URLSearchParams(window.location.search).get("tour") === "0";
+    if (ready && !off && window.localStorage.getItem(SEEN) !== "done") setStep(0);
   }, [ready]);
 
   const close = useCallback(() => {
