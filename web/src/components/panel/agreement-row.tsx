@@ -1,13 +1,23 @@
 "use client";
 
 import { ArrowUpRight, Bot, ChevronDown } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Agreement } from "@/lib/chain";
 import { agentKeys, explorer, preprod } from "@/lib/config";
 import { useT } from "@/lib/i18n";
 import { cn, short } from "@/lib/utils";
 
 export type RowAction = "withdraw" | "pause" | "resume" | "refund" | "expire";
+
+/** Time left as a short label: "45 s", "4 min 10 s", "3 h", "2 d". */
+function left(ms: number) {
+  const s = Math.max(0, Math.round(ms / 1000));
+  if (s < 60) return `${s} s`;
+  if (s < 600) return `${Math.floor(s / 60)} min ${s % 60} s`;
+  if (s < 3600) return `${Math.round(s / 60)} min`;
+  if (s < 86_400) return `${Math.round(s / 3600)} h`;
+  return `${Math.round(s / 86_400)} d`;
+}
 
 /**
  * Which actions the connected key can take on this agreement right now.
@@ -32,6 +42,7 @@ export function AgreementRow({
   me,
   now,
   onAction,
+  fresh,
   busy,
   live,
   protocolPaused = false,
@@ -45,17 +56,31 @@ export function AgreementRow({
   busy?: boolean;
   /** Real on-chain agreement: its history can be read. */
   live?: boolean;
+  /** Changed by the transaction just submitted: highlighted and scrolled to. */
+  fresh?: boolean;
   /** The global Settings brake is on: nobody can withdraw. */
   protocolPaused?: boolean;
 }) {
   const { t, fmt } = useT();
   const paused = a.status === "Paused";
   const actions = onAction ? actionsFor(a, me, now, protocolPaused) : [];
+  const isAgent = agentKeys.includes(a.executor);
+  const ref = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    if (fresh) ref.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [fresh]);
+  const roles = me
+    ? [
+        me === a.funder && t.panel.roles.funder,
+        me === a.executor && t.panel.roles.executor,
+        a.members.includes(me) && t.panel.roles.member,
+      ].filter(Boolean)
+    : [];
   const next = a.milestones[0];
   // The executor would withdraw now if the brake were off: say why the button is missing.
   const heldByBrake =
     protocolPaused && Boolean(onAction) && me === a.executor && !paused && next !== undefined && next.unlockAt <= now;
-  const isAgent = agentKeys.includes(a.executor);
+  const waitingToWithdraw = Boolean(onAction) && me === a.executor && a.status === "Active" && next && next.unlockAt > now;
   const unit = preprod.hitos ? preprod.hitos.policyId + tokenName : null;
 
   const who = (key: string) => (
@@ -66,7 +91,13 @@ export function AgreementRow({
   );
 
   return (
-    <li className="border-b border-line py-8">
+    <li
+      ref={ref}
+      className={cn(
+        "scroll-mt-24 border-b border-line py-8 transition-colors duration-700",
+        fresh && "-mx-3 rounded-2xl border border-accent/50 bg-accent/5 px-3",
+      )}
+    >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <span
@@ -78,10 +109,16 @@ export function AgreementRow({
           >
             {t.panel.status[a.status]}
           </span>
+          {fresh ? <span className="label rounded-full bg-accent px-2.5 py-1 text-canvas">{t.panel.new}</span> : null}
+          {roles.length > 0 ? (
+            <span className="label rounded-full border border-accent/40 px-2.5 py-1 text-accent">
+              {t.panel.youAre} {roles.join(" · ")}
+            </span>
+          ) : null}
           <span className="font-mono text-xs text-ink-soft">
             {t.panel.fields.token}{" "}
             {unit ? (
-              <a href={explorer.policy(preprod.hitos!.policyId)} className="inline-flex items-center gap-1 text-ink hover:text-accent">
+              <a href={explorer.policy(preprod.hitos!.policyId)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-ink hover:text-accent">
                 {short(tokenName)}
                 <ArrowUpRight className="size-3" aria-hidden />
               </a>
@@ -118,6 +155,14 @@ export function AgreementRow({
                   <span className="sm:hidden">{fmt.day(m.unlockAt)}</span>
                   <span className="hidden sm:inline">{fmt.date(m.unlockAt)}</span>
                 </span>
+                {isNext && unlocked && !paused ? (
+                  <span className={cn("label", protocolPaused ? "text-pause" : "text-accent")}>
+                    {protocolPaused ? t.panel.heldNow : t.panel.claimableNow}
+                  </span>
+                ) : null}
+                {isNext && !unlocked && m.unlockAt - now < 86_400_000 ? (
+                  <span className="text-[11px] text-accent">{t.panel.unlocksIn.replace("{t}", left(m.unlockAt - now))}</span>
+                ) : null}
               </div>
               {i < a.milestones.length - 1 ? <span className="mx-3 mb-10 h-px flex-1 bg-line" /> : null}
             </li>
@@ -154,6 +199,10 @@ export function AgreementRow({
         </div>
       </dl>
 
+      {a.executor === a.funder && a.members.includes(a.funder) ? (
+        <p className="mt-4 text-xs text-ink-soft">{t.panel.demoWallet}</p>
+      ) : null}
+
       {isAgent ? (
         <p className={cn("mt-5 flex items-center gap-2 text-sm", paused ? "text-pause" : "text-ink-soft")}>
           <Bot className="size-4 shrink-0" aria-hidden />
@@ -165,8 +214,17 @@ export function AgreementRow({
 
       {heldByBrake ? <p className="mt-6 border-l-2 border-pause pl-3 text-sm text-ink-soft">{t.panel.brake.held}</p> : null}
 
-      {actions.length > 0 ? (
+      {actions.length > 0 || waitingToWithdraw ? (
         <div className="mt-6 flex flex-wrap gap-3">
+          {waitingToWithdraw ? (
+            <button
+              type="button"
+              disabled
+              className="inline-flex min-h-11 items-center rounded-full border border-dashed border-accent/50 px-5 text-sm text-accent"
+            >
+              {t.panel.withdrawIn.replace("{t}", left(next.unlockAt - now))}
+            </button>
+          ) : null}
           {actions.map((act) => (
             <button
               key={act}
@@ -240,7 +298,7 @@ function History({ tokenName }: { tokenName: string }) {
                       {t.panel.history.actions[r.action as keyof typeof t.panel.history.actions] ?? r.action}
                     </span>
                     <span className="text-xs text-ink-soft">{fmt.date(r.time)}</span>
-                    <a href={explorer.tx(r.hash)} className="inline-flex items-center gap-1 font-mono text-xs text-ink-soft hover:text-accent">
+                    <a href={explorer.tx(r.hash)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-mono text-xs text-ink-soft hover:text-accent">
                       {short(r.hash)}
                       <ArrowUpRight className="size-3" aria-hidden />
                     </a>

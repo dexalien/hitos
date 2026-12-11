@@ -1,8 +1,25 @@
 "use client";
 
-import { ArrowUpRight, Copy, KeyRound, Plus, Wallet, X } from "lucide-react";
+import {
+  ArrowUpRight,
+  Check,
+  Copy,
+  KeyRound,
+  Loader2,
+  PenLine,
+  Plus,
+  Wallet,
+  X,
+} from "lucide-react";
 import type { BuiltTx } from "@meshsdk/core";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { SiteNav } from "@/components/site-nav";
 import { Button } from "@/components/ui";
 import {
@@ -10,9 +27,9 @@ import {
   initialProviderKey,
   installedWallets,
   makeContract,
+  paymentKeyHash,
   readProtocol,
   type ProtocolState,
-  paymentKeyHash,
   PROVIDER_STORAGE,
   sampleAgreements,
   type AgreementUtxo,
@@ -22,7 +39,7 @@ import { explorer, isDeployed } from "@/lib/config";
 import { useMounted } from "@/lib/hooks";
 import { useT } from "@/lib/i18n";
 import { cn, short } from "@/lib/utils";
-import { assertTestnet, explainError, type ErrorKind, type Stage } from "@/lib/wallet-errors";
+import { explainError, type ErrorKind, type Stage } from "@/lib/wallet-errors";
 import { AgreementRow, type RowAction } from "./agreement-row";
 import { Story } from "./story";
 import { Tour } from "./tour";
@@ -32,12 +49,25 @@ type TxState = {
   hash?: string;
   error?: { kind: ErrorKind; detail: string };
   partial?: string;
+  confirmed?: boolean;
 };
 
 const failed = (e: unknown, stage: Stage): TxState => ({ phase: "error", error: explainError(e, stage) });
 
+/** One string per chain state: every spend gives the agreement a new UTxO. */
+const stateOf = (list: AgreementUtxo[] | null) =>
+  (list ?? [])
+    .map(
+      (a) =>
+        `${a.tokenName}@${a.utxo.input.txHash}#${a.utxo.input.outputIndex}`,
+    )
+    .sort()
+    .join(",");
+
 const lovelaceOf = (a: AgreementUtxo) =>
-  BigInt(a.utxo.output.amount.find((x) => x.unit === "lovelace")?.quantity ?? 0);
+  BigInt(
+    a.utxo.output.amount.find((x) => x.unit === "lovelace")?.quantity ?? 0,
+  );
 
 export function Panel() {
   const { t } = useT();
@@ -46,14 +76,24 @@ export function Panel() {
   const [now, setNow] = useState(() => Date.now());
   const [providerKey, setProviderKey] = useState("");
   const [draftKey, setDraftKey] = useState("");
-  const [wallets, setWallets] = useState<{ id: string; name: string; icon: string }[]>([]);
+  const [wallets, setWallets] = useState<
+    { id: string; name: string; icon: string }[]
+  >([]);
   const [wallet, setWallet] = useState<Cip30 | null>(null);
   const [me, setMe] = useState<string | null>(null);
   const [agreements, setAgreements] = useState<AgreementUtxo[] | null>(null);
   const [tx, setTx] = useState<TxState | null>(null);
   const [protocol, setProtocol] = useState<ProtocolState | null>(null);
-  const [cosignFor, setCosignFor] = useState<{ a: AgreementUtxo; action: RowAction } | null>(null);
-  const [showOpen, setShowOpen] = useState(false);
+  const [cosignFor, setCosignFor] = useState<{
+    a: AgreementUtxo;
+    action: RowAction;
+  } | null>(null);
+  const [editKey, setEditKey] = useState(false);
+  const [drawer, setDrawer] = useState<"open" | "cosign" | null>(null);
+  const [watch, setWatch] = useState<{ state: string; until: number } | null>(
+    null,
+  );
+  const [fresh, setFresh] = useState<string[]>([]);
   const [view, setView] = useState<"live" | "sample" | "story">("live");
 
   useEffect(() => {
@@ -61,7 +101,7 @@ export function Panel() {
     setProviderKey(k);
     setDraftKey(k);
     setWallets(installedWallets());
-    const id = setInterval(() => setNow(Date.now()), 30_000);
+    const id = setInterval(() => setNow(Date.now()), 5_000);
     return () => clearInterval(id);
   }, []);
 
@@ -71,7 +111,7 @@ export function Panel() {
 
   const refresh = useCallback(async () => {
     if (!live) return;
-    // The brake is shown on its own: if Settings cannot be read, the list still loads.
+    // The brake is read on its own: if Settings cannot be read, the list still loads.
     readProtocol()
       .then(setProtocol)
       .catch(() => setProtocol(null));
@@ -87,14 +127,55 @@ export function Panel() {
     void refresh();
   }, [refresh]);
 
+  useEffect(() => {
+    if (!watch) return;
+    if (stateOf(agreements) !== watch.state) {
+      const before = new Set(watch.state.split(","));
+      setFresh(
+        (agreements ?? [])
+          .filter(
+            (a) =>
+              !before.has(
+                `${a.tokenName}@${a.utxo.input.txHash}#${a.utxo.input.outputIndex}`,
+              ),
+          )
+          .map((a) => a.tokenName),
+      );
+      setTx((p) => (p && p.phase === "sent" ? { ...p, confirmed: true } : p));
+      setWatch(null);
+      return;
+    }
+    if (Date.now() > watch.until) {
+      setWatch(null);
+      return;
+    }
+    const id = setTimeout(() => void refresh(), 6_000);
+    return () => clearTimeout(id);
+  }, [watch, agreements, refresh]);
+
+  /** Committee keys already used on preprod, offered as an example committee. */
+  const knownMembers = useMemo(
+    () => [...new Set((agreements ?? []).flatMap((a) => a.agreement.members))],
+    [agreements],
+  );
+
+  const [walletError, setWalletError] = useState("");
   const connect = async (id: string) => {
+    setWalletError("");
     try {
       const api = await enableWallet(id);
-      await assertTestnet(api);
-      setMe(paymentKeyHash(await api.getChangeAddress()));
+      // Hitos runs on preprod (network id 0); a wallet on mainnet would hand back mainnet addresses.
+      if ((await api.getNetworkId()) !== 0) {
+        setWallet(null);
+        setMe(null);
+        setWalletError(t.panel.wrongNetwork);
+        return;
+      }
       setWallet(api);
+      setMe(paymentKeyHash(await api.getChangeAddress()));
     } catch (e) {
-      setTx(failed(e, "enable"));
+      // CIP-30 rejections are plain objects, not Error: explain them instead of showing nothing.
+      setWalletError(t.panel.tx.errors[explainError(e, "enable").kind]);
     }
   };
 
@@ -104,13 +185,14 @@ export function Panel() {
   };
 
   /** Sign with the connected wallet and submit, or hand back a partial for a co-signer. */
-  const run = async (build: () => Promise<BuiltTx>, opts: { partial?: boolean } = {}) => {
+  const run = async (
+    build: () => Promise<BuiltTx>,
+    opts: { partial?: boolean } = {},
+  ) => {
     if (!wallet) return;
     let stage: Stage = "build";
     try {
       setTx({ phase: "building" });
-      // The user may have switched the wallet to mainnet after connecting.
-      await assertTestnet(wallet);
       const built = await build();
       stage = "sign";
       setTx({ phase: "signing" });
@@ -122,7 +204,8 @@ export function Panel() {
       stage = "submit";
       await built.submit();
       setTx({ phase: "sent", hash: built.txHash });
-      setTimeout(() => void refresh(), 20_000);
+      // Follow the chain until the transaction shows up, then point at what changed.
+      setWatch({ state: stateOf(agreements), until: Date.now() + 180_000 });
     } catch (e) {
       setTx(failed(e, stage));
     }
@@ -141,10 +224,26 @@ export function Panel() {
 
   const rows = useMemo(() => {
     if (live) {
-      return (agreements ?? []).map((a) => ({ key: a.tokenName, tokenName: a.tokenName, agreement: a.agreement, lovelace: lovelaceOf(a), utxo: a }));
+      return (agreements ?? [])
+        .map((a) => ({
+          key: a.tokenName,
+          tokenName: a.tokenName,
+          agreement: a.agreement,
+          lovelace: lovelaceOf(a),
+          utxo: a,
+        }))
+        .sort(
+          (x, y) =>
+            Number(fresh.includes(y.tokenName)) -
+            Number(fresh.includes(x.tokenName)),
+        );
     }
-    return sampleAgreements(now).map((s) => ({ key: s.tokenName, ...s, utxo: null }));
-  }, [live, agreements, now]);
+    return sampleAgreements(now).map((s) => ({
+      key: s.tokenName,
+      ...s,
+      utxo: null,
+    }));
+  }, [live, agreements, now, fresh]);
 
   return (
     <main className="pb-21">
@@ -152,18 +251,29 @@ export function Panel() {
       <div className="mx-auto max-w-6xl px-5">
         <header className="flex flex-col gap-8 py-13 md:flex-row md:items-end md:justify-between">
           <div>
-            <p className="label text-ink-soft">{live ? "preprod" : t.panel.sample}</p>
-            <h1 className="display mt-3 text-[clamp(2.4rem,6vw,4.5rem)]">{t.panel.title}</h1>
+            <p className="label text-ink-soft">
+              {live ? "preprod" : t.panel.sample}
+            </p>
+            <h1 className="display mt-3 text-[clamp(2.4rem,6vw,4.5rem)] text-ink">
+              {t.panel.title}
+            </h1>
           </div>
           <div data-tour="wallet" className="flex flex-wrap items-center gap-3">
             {me ? (
               <span className="label inline-flex min-h-11 items-center gap-2 rounded-full border border-line px-4 text-ink-soft">
                 <span className="size-1.5 rounded-full bg-accent" />
-                {t.panel.yourKey} <span className="font-mono normal-case tracking-normal text-ink">{short(me, 6, 4)}</span>
+                {t.panel.yourKey}{" "}
+                <span className="font-mono normal-case tracking-normal text-ink">
+                  {short(me, 6, 4)}
+                </span>
               </span>
             ) : wallets.length > 0 ? (
               wallets.map((w) => (
-                <Button key={w.id} variant="primary" onClick={() => void connect(w.id)}>
+                <Button
+                  key={w.id}
+                  variant="primary"
+                  onClick={() => void connect(w.id)}
+                >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={w.icon} alt="" className="size-4" />
                   {t.panel.connect} · {w.name}
@@ -175,27 +285,34 @@ export function Panel() {
                 {t.panel.noWallet}
               </span>
             )}
+            {walletError && !me && (
+              <p role="alert" className="basis-full text-sm text-pause">
+                {walletError}
+              </p>
+            )}
           </div>
         </header>
 
-        {/* Provider key: supplied by whoever runs the app. */}
-        <section data-tour="provider" className="grid gap-3 border-y border-line py-5 md:grid-cols-[13rem_1fr] md:gap-8">
-          <p className="label flex items-center gap-2 pt-3 text-ink-soft">
-            <KeyRound className="size-3.5" aria-hidden />
-            {t.panel.provider}
-          </p>
-          <div>
+        {/* Provider key: supplied by whoever runs the app, asked for only once a wallet is connected. */}
+        {me && (!providerKey || editKey) ? (
+          <section data-tour="provider" className="grid gap-3 rounded-2xl border border-accent/40 bg-accent/5 p-5 md:grid-cols-[13rem_1fr] md:gap-8">
+            <p className="label flex items-center gap-2 pt-3 text-accent">
+              <KeyRound className="size-3.5" aria-hidden />
+              {t.panel.provider}
+            </p>
+            <div>
             <form
               className="flex flex-wrap gap-3"
               onSubmit={(e) => {
                 e.preventDefault();
                 saveKey();
+                setEditKey(false);
               }}
             >
               <input
                 value={draftKey}
                 onChange={(e) => setDraftKey(e.target.value)}
-                placeholder="preprod… / Koios token"
+                placeholder="Blockfrost, Demeter or Koios key"
                 type="password"
                 autoComplete="off"
                 className="min-h-11 flex-1 rounded-full border border-line bg-surface px-4 font-mono text-sm outline-none focus:border-accent"
@@ -204,14 +321,27 @@ export function Panel() {
                 {t.panel.providerSave}
               </Button>
             </form>
-            <p className="mt-2 text-xs text-ink-soft">{t.panel.providerNote}</p>
-            {!isDeployed ? <p className="mt-3 border-l-2 border-pause pl-3 text-sm text-ink-soft">{t.panel.notDeployed}</p> : null}
-          </div>
-        </section>
+              <p className="mt-2 text-xs text-ink-soft">{t.panel.providerNote}</p>
+            </div>
+          </section>
+        ) : me ? (
+          <p data-tour="provider" className="flex flex-wrap items-center gap-3 text-sm text-ink-soft">
+            <KeyRound className="size-3.5" aria-hidden />
+            {t.panel.providerSaved}
+            <button type="button" onClick={() => setEditKey(true)} className="label min-h-11 px-2 text-ink-soft underline-offset-4 hover:text-ink hover:underline">
+              {t.panel.providerChange}
+            </button>
+          </p>
+        ) : null}
+        {!isDeployed ? <p className="mt-3 border-l-2 border-pause pl-3 text-sm text-ink-soft">{t.panel.notDeployed}</p> : null}
 
         <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
           {isDeployed ? (
-            <div data-tour="view" className="inline-flex rounded-full border border-line p-1" role="tablist">
+            <div
+              data-tour="view"
+              className="inline-flex rounded-full border border-line p-1"
+              role="tablist"
+            >
               {(["live", "sample", "story"] as const).map((v) => (
                 <button
                   key={v}
@@ -220,8 +350,10 @@ export function Panel() {
                   aria-selected={view === v}
                   onClick={() => setView(v)}
                   className={cn(
-                    "label min-h-9 rounded-full px-4 transition-colors duration-200 ease-soft",
-                    view === v ? "bg-ink text-canvas" : "text-ink-soft hover:text-ink",
+                    "label min-h-9 whitespace-nowrap rounded-full px-3 transition-colors duration-200 ease-soft sm:px-4",
+                    view === v
+                      ? "bg-ink text-canvas"
+                      : "text-ink-soft hover:text-ink",
                   )}
                 >
                   {t.panel.view[v]}
@@ -229,42 +361,112 @@ export function Panel() {
               ))}
             </div>
           ) : null}
-          <p className="flex-1 text-sm text-ink-soft">{live ? t.panel.liveNote : view === "story" ? t.panel.storyNote : t.panel.sampleNote}</p>
+          <p className="flex-1 text-sm text-ink-soft">
+            {live
+              ? t.panel.liveNote
+              : view === "story"
+                ? t.panel.storyNote
+                : t.panel.sampleNote}
+          </p>
           <Tour ready={mounted && rows.length > 0} />
         </div>
 
+        {canSign && wallet && me ? (
+          <div className="mt-5 flex flex-wrap gap-3">
+            <Button
+              variant="primary"
+              onClick={() => setDrawer(drawer === "open" ? null : "open")}
+            >
+              <Plus className="size-4" aria-hidden />
+              {t.panel.open.title}
+            </Button>
+            <Button
+              variant="ghost"
+              onClick={() => setDrawer(drawer === "cosign" ? null : "cosign")}
+            >
+              <PenLine className="size-4" aria-hidden />
+              {t.panel.cosign.pasteTitle}
+            </Button>
+          </div>
+        ) : null}
+
+        {canSign && wallet && me && drawer ? (
+          <Modal
+            title={
+              drawer === "open" ? t.panel.open.title : t.panel.cosign.pasteTitle
+            }
+            onClose={() => setDrawer(null)}
+          >
+            {drawer === "open" ? (
+              <OpenForm
+                me={me}
+                knownMembers={knownMembers}
+                onCancel={() => setDrawer(null)}
+                onSubmit={async (input) => {
+                  setDrawer(null);
+                  await run(async () => {
+                    const c = await makeContract(providerKey, wallet);
+                    return (await c.open(input)).built;
+                  });
+                }}
+              />
+            ) : (
+              <CosignFinish
+                onSign={async (partial) => {
+                  setDrawer(null);
+                  await run(async () => (await makeContract(providerKey, wallet)).fromPartial(partial));
+                }}
+              />
+            )}
+          </Modal>
+        ) : null}
 
         {live && protocol ? <BrakeBanner protocol={protocol} /> : null}
 
-        {tx ? <TxBanner tx={tx} onClose={() => setTx(null)} /> : null}
+        {tx ? (
+          <TxBanner
+            tx={tx}
+            watching={watch !== null}
+            onClose={() => setTx(null)}
+          />
+        ) : null}
 
         {cosignFor && wallet && me ? (
-          <CosignStart
-            item={cosignFor}
-            me={me}
-            onCancel={() => setCosignFor(null)}
-            onBuild={async (second) => {
-              const signers = [me, second];
-              const { a, action } = cosignFor;
-              setCosignFor(null);
-              await run(
-                async () => {
-                  const c = await makeContract(providerKey, wallet);
-                  return action === "refund"
-                    ? c.refund(a, signers)
-                    : c.setStatus(a, action === "pause" ? "Paused" : "Active", signers);
-                },
-                { partial: true },
-              );
-            }}
-          />
+          <Modal
+            title={`${t.panel.cosign.title} · ${t.panel.actions[cosignFor.action]}`}
+            onClose={() => setCosignFor(null)}
+          >
+            <CosignStart
+              item={cosignFor}
+              me={me}
+              onCancel={() => setCosignFor(null)}
+              onBuild={async (second) => {
+                const signers = [me, second];
+                const { a, action } = cosignFor;
+                setCosignFor(null);
+                await run(
+                  async () => {
+                    const c = await makeContract(providerKey, wallet);
+                    return action === "refund"
+                      ? c.refund(a, signers)
+                      : c.setStatus(a, action === "pause" ? "Paused" : "Active", signers);
+                  },
+                  { partial: true },
+                );
+              }}
+            />
+          </Modal>
         ) : null}
 
         {view === "story" && mounted ? <Story now={now} /> : null}
 
         <ul className={cn("mt-5", view === "story" && "hidden")}>
-          {mounted && live && agreements === null ? <li className="py-13 text-ink-soft">{t.panel.loading}</li> : null}
-          {mounted && rows.length === 0 && !(live && agreements === null) ? <li className="py-13 text-ink-soft">{t.panel.empty}</li> : null}
+          {mounted && live && agreements === null ? (
+            <li className="py-13 text-ink-soft">{t.panel.loading}</li>
+          ) : null}
+          {mounted && rows.length === 0 && !(live && agreements === null) ? (
+            <li className="py-13 text-ink-soft">{t.panel.empty}</li>
+          ) : null}
           {(mounted ? rows : []).map((r) => (
             <AgreementRow
               key={r.key}
@@ -275,41 +477,16 @@ export function Panel() {
               now={now}
               busy={tx?.phase === "building" || tx?.phase === "signing"}
               live={live && Boolean(r.utxo)}
+              fresh={fresh.includes(r.tokenName)}
               protocolPaused={live && protocol?.paused === true}
-              onAction={canSign && r.utxo ? (act) => void onAction(r.utxo!, act) : undefined}
+              onAction={
+                canSign && r.utxo
+                  ? (act) => void onAction(r.utxo!, act)
+                  : undefined
+              }
             />
           ))}
         </ul>
-
-        {canSign && wallet && me ? (
-          <div className="mt-13 grid gap-13 lg:grid-cols-2">
-            <div>
-              {showOpen ? (
-                <OpenForm
-                  me={me}
-                  onCancel={() => setShowOpen(false)}
-                  onSubmit={async (input) => {
-                    setShowOpen(false);
-                    await run(async () => {
-                      const c = await makeContract(providerKey, wallet);
-                      return (await c.open(input)).built;
-                    });
-                  }}
-                />
-              ) : (
-                <Button variant="ghost" onClick={() => setShowOpen(true)}>
-                  <Plus className="size-4" aria-hidden />
-                  {t.panel.open.title}
-                </Button>
-              )}
-            </div>
-            <CosignFinish
-              onSign={async (partial) => {
-                await run(async () => (await makeContract(providerKey, wallet)).fromPartial(partial));
-              }}
-            />
-          </div>
-        ) : null}
       </div>
     </main>
   );
@@ -337,20 +514,36 @@ function BrakeBanner({ protocol }: { protocol: ProtocolState }) {
   );
 }
 
-function TxBanner({ tx, onClose }: { tx: TxState; onClose: () => void }) {
+function TxBanner({
+  tx,
+  watching,
+  onClose,
+}: {
+  tx: TxState;
+  watching: boolean;
+  onClose: () => void;
+}) {
   const { t } = useT();
   const [copied, setCopied] = useState(false);
   return (
     <div
       className={cn(
-        "mt-5 flex items-start justify-between gap-5 rounded-2xl border p-5 text-sm",
-        tx.phase === "error" && tx.error?.kind !== "declined" ? "border-danger/50 text-danger" : "border-line",
+        "fixed inset-x-3 bottom-3 z-40 flex max-h-[70vh] items-start justify-between gap-4 overflow-y-auto rounded-2xl border bg-canvas p-5 text-sm shadow-2xl sm:inset-x-auto sm:right-5 sm:bottom-5 sm:w-[26rem]",
+        tx.phase === "error" && tx.error?.kind !== "declined"
+          ? "border-danger/50 text-danger"
+          : tx.confirmed
+            ? "border-accent/50"
+            : "border-line",
       )}
       role="status"
     >
       <div className="min-w-0 flex-1">
-        {tx.phase === "building" ? t.panel.tx.building : null}
-        {tx.phase === "signing" ? t.panel.tx.signing : null}
+        {tx.phase === "building" || tx.phase === "signing" ? (
+          <span className="inline-flex items-center gap-2">
+            <Loader2 className="size-4 animate-spin" aria-hidden />
+            {tx.phase === "building" ? t.panel.tx.building : t.panel.tx.signing}
+          </span>
+        ) : null}
         {tx.phase === "error" && tx.error ? (
           <div>
             <p>{t.panel.tx.errors[tx.error.kind]}</p>
@@ -360,10 +553,33 @@ function TxBanner({ tx, onClose }: { tx: TxState; onClose: () => void }) {
           </div>
         ) : null}
         {tx.phase === "sent" && tx.hash ? (
-          <a href={explorer.tx(tx.hash)} className="inline-flex items-center gap-2 text-accent">
-            {t.panel.tx.sent} · <span className="font-mono">{short(tx.hash)}</span>
+          <a
+            href={explorer.tx(tx.hash)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 text-accent"
+          >
+            {t.panel.tx.sent} ·{" "}
+            <span className="font-mono">{short(tx.hash)}</span>
             <ArrowUpRight className="size-4" aria-hidden />
           </a>
+        ) : null}
+        {tx.phase === "sent" && tx.hash ? (
+          <p className="mt-2 flex items-center gap-2 text-ink-soft">
+            {tx.confirmed ? (
+              <>
+                <Check className="size-4 text-accent" aria-hidden />
+                {t.panel.tx.confirmed}
+              </>
+            ) : watching ? (
+              <>
+                <Loader2 className="size-4 animate-spin" aria-hidden />
+                {t.panel.tx.waiting}
+              </>
+            ) : (
+              t.panel.tx.slow
+            )}
+          </p>
         ) : null}
         {tx.phase === "sent" && tx.partial ? (
           <div>
@@ -387,7 +603,12 @@ function TxBanner({ tx, onClose }: { tx: TxState; onClose: () => void }) {
           </div>
         ) : null}
       </div>
-      <button type="button" onClick={onClose} className="grid size-11 shrink-0 place-items-center text-ink-soft hover:text-ink" aria-label="Close">
+      <button
+        type="button"
+        onClick={onClose}
+        className="grid size-11 shrink-0 place-items-center text-ink-soft hover:text-ink"
+        aria-label="Close"
+      >
         <X className="size-4" aria-hidden />
       </button>
     </div>
@@ -409,11 +630,8 @@ function CosignStart({
   const others = item.a.agreement.members.filter((m) => m !== me);
   const [second, setSecond] = useState(others[0] ?? "");
   return (
-    <div className="mt-5 rounded-2xl border border-pause/40 p-5">
-      <p className="label text-pause">
-        {t.panel.cosign.title} · {t.panel.actions[item.action]}
-      </p>
-      <p className="mt-3 text-sm text-ink-soft">{t.panel.cosign.start}</p>
+    <div>
+      <p className="text-sm text-ink-soft">{t.panel.cosign.start}</p>
       <label className="mt-5 block text-xs text-ink-soft">
         {t.panel.cosign.second}
         <select
@@ -445,25 +663,44 @@ function CosignFinish({ onSign }: { onSign: (partial: string) => void }) {
   const [text, setText] = useState("");
   return (
     <div>
-      <p className="label text-ink-soft">{t.panel.cosign.pasteTitle}</p>
       <textarea
         value={text}
         onChange={(e) => setText(e.target.value)}
         placeholder={t.panel.cosign.paste}
         className="mt-3 h-28 w-full resize-none rounded-2xl border border-line bg-surface p-4 font-mono text-[11px] outline-none focus:border-accent"
       />
-      <Button className="mt-3" variant="ghost" disabled={text.trim() === ""} onClick={() => onSign(text)}>
+      <Button
+        className="mt-3"
+        variant="ghost"
+        disabled={text.trim() === ""}
+        onClick={() => onSign(text)}
+      >
         {t.panel.cosign.sign}
       </Button>
     </div>
   );
 }
 
-type OpenInput = Parameters<Awaited<ReturnType<typeof makeContract>>["open"]>[0];
+type OpenInput = Parameters<
+  Awaited<ReturnType<typeof makeContract>>["open"]
+>[0];
 
-function OpenForm({ me, onCancel, onSubmit }: { me: string; onCancel: () => void; onSubmit: (i: OpenInput) => void }) {
-  const { t } = useT();
-  const toLocal = (ms: number) => new Date(ms - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+function OpenForm({
+  me,
+  knownMembers,
+  onCancel,
+  onSubmit,
+}: {
+  me: string;
+  knownMembers: string[];
+  onCancel: () => void;
+  onSubmit: (i: OpenInput) => void;
+}) {
+  const { t, fmt } = useT();
+  const toLocal = (ms: number) =>
+    new Date(ms - new Date().getTimezoneOffset() * 60_000)
+      .toISOString()
+      .slice(0, 16);
   const [executor, setExecutor] = useState("");
   const [members, setMembers] = useState("");
   const [threshold, setThreshold] = useState(2);
@@ -472,17 +709,35 @@ function OpenForm({ me, onCancel, onSubmit }: { me: string; onCancel: () => void
     { ada: "5", at: toLocal(Date.now() + 15 * 60_000) },
   ]);
   const [expires, setExpires] = useState(toLocal(Date.now() + 7 * 86_400_000));
-  const field = "mt-2 block min-h-11 w-full rounded-full border border-line bg-surface px-4 font-mono text-sm outline-none focus:border-accent";
+  const total = ms.reduce((sum, m) => sum + (Number(m.ada) || 0), 0);
+  const fillExample = () => {
+    setExecutor(me);
+    setMembers(
+      [me, ...knownMembers.filter((k) => k !== me)].slice(0, 3).join(", "),
+    );
+    setThreshold(2);
+    setMs([
+      { ada: "2", at: toLocal(Date.now() + 5 * 60_000) },
+      { ada: "2", at: toLocal(Date.now() + 10 * 60_000) },
+    ]);
+    setExpires(toLocal(Date.now() + 86_400_000));
+  };
+  const mini =
+    "label min-h-8 rounded-full border border-line px-3 text-ink-soft transition-colors hover:border-accent hover:text-ink";
+  const field =
+    "mt-2 block min-h-11 w-full rounded-full border border-line bg-surface px-4 font-mono text-sm outline-none focus:border-accent";
 
   return (
     <form
-      className="rounded-2xl border border-line p-5"
       onSubmit={(e) => {
         e.preventDefault();
         onSubmit({
           funder: me,
           executor: executor.trim(),
-          members: members.split(",").map((m) => m.trim()).filter(Boolean),
+          members: members
+            .split(",")
+            .map((m) => m.trim())
+            .filter(Boolean),
           threshold,
           milestones: ms.map((m) => ({
             amount: BigInt(Math.round(Number(m.ada) * 1_000_000)),
@@ -492,28 +747,77 @@ function OpenForm({ me, onCancel, onSubmit }: { me: string; onCancel: () => void
         });
       }}
     >
-      <p className="label text-ink-soft">{t.panel.open.title}</p>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-wash p-3">
+        <p className="min-w-0 flex-1 text-xs text-ink-soft">
+          {t.panel.open.exampleNote}
+        </p>
+        <button type="button" onClick={fillExample} className={mini}>
+          {t.panel.open.example}
+        </button>
+      </div>
       <label className="mt-5 block text-xs text-ink-soft">
-        {t.panel.open.executor}
-        <input required value={executor} onChange={(e) => setExecutor(e.target.value)} className={field} />
+        <span className="flex items-center justify-between gap-3">
+          {t.panel.open.executor}
+          <button
+            type="button"
+            onClick={() => setExecutor(me)}
+            className={mini}
+          >
+            {t.panel.open.useMine}
+          </button>
+        </span>
+        <input
+          required
+          value={executor}
+          onChange={(e) => setExecutor(e.target.value)}
+          className={field}
+        />
       </label>
       <label className="mt-4 block text-xs text-ink-soft">
         {t.panel.open.members}
-        <input required value={members} onChange={(e) => setMembers(e.target.value)} className={field} />
+        <input
+          required
+          value={members}
+          onChange={(e) => setMembers(e.target.value)}
+          className={field}
+        />
       </label>
       <label className="mt-4 block text-xs text-ink-soft">
         {t.panel.open.threshold}
-        <input type="number" min={1} max={3} value={threshold} onChange={(e) => setThreshold(Number(e.target.value))} className={field} />
+        <span className="mt-2 flex gap-2">
+          {[1, 2, 3].map((n) => (
+            <button
+              key={n}
+              type="button"
+              aria-pressed={threshold === n}
+              onClick={() => setThreshold(n)}
+              className={cn(
+                "min-h-11 min-w-11 rounded-full border font-mono text-sm transition-colors",
+                threshold === n
+                  ? "border-accent bg-accent text-canvas"
+                  : "border-line text-ink-soft hover:border-ink-soft",
+              )}
+            >
+              {n}
+            </button>
+          ))}
+        </span>
       </label>
       <ol className="mt-5 space-y-3">
         {ms.map((m, i) => (
-          <li key={i} className="grid grid-cols-[5rem_1fr] gap-3">
+          <li key={i} className="grid grid-cols-[7rem_1fr] gap-3">
             <label className="text-xs text-ink-soft">
               {t.panel.open.milestone} {i + 1} · {t.panel.open.amount}
               <input
                 value={m.ada}
                 inputMode="decimal"
-                onChange={(e) => setMs(ms.map((x, j) => (j === i ? { ...x, ada: e.target.value } : x)))}
+                onChange={(e) =>
+                  setMs(
+                    ms.map((x, j) =>
+                      j === i ? { ...x, ada: e.target.value } : x,
+                    ),
+                  )
+                }
                 className={field}
               />
             </label>
@@ -522,22 +826,42 @@ function OpenForm({ me, onCancel, onSubmit }: { me: string; onCancel: () => void
               <input
                 type="datetime-local"
                 value={m.at}
-                onChange={(e) => setMs(ms.map((x, j) => (j === i ? { ...x, at: e.target.value } : x)))}
+                onChange={(e) =>
+                  setMs(
+                    ms.map((x, j) =>
+                      j === i ? { ...x, at: e.target.value } : x,
+                    ),
+                  )
+                }
                 className={field}
               />
             </label>
           </li>
         ))}
       </ol>
-      <Button className="mt-3" variant="quiet" onClick={() => setMs([...ms, { ada: "5", at: ms[ms.length - 1].at }])}>
+      <Button
+        className="mt-3"
+        variant="quiet"
+        onClick={() => setMs([...ms, { ada: "5", at: ms[ms.length - 1].at }])}
+      >
         <Plus className="size-4" aria-hidden />
         {t.panel.open.add}
       </Button>
       <label className="mt-4 block text-xs text-ink-soft">
         {t.panel.open.expires}
-        <input type="datetime-local" value={expires} onChange={(e) => setExpires(e.target.value)} className={field} />
+        <input
+          type="datetime-local"
+          value={expires}
+          onChange={(e) => setExpires(e.target.value)}
+          className={field}
+        />
       </label>
-      <div className="mt-5 flex gap-3">
+      <p className="mt-5 border-t border-line pt-4 text-sm text-ink-soft">
+        {t.panel.open.summary
+          .replace("{ada}", fmt.ada(total * 1_000_000))
+          .replace("{n}", String(ms.length))}
+      </p>
+      <div className="mt-4 flex gap-3">
         <Button type="submit" variant="primary">
           {t.panel.open.submit}
         </Button>
@@ -546,5 +870,57 @@ function OpenForm({ me, onCancel, onSubmit }: { me: string; onCancel: () => void
         </Button>
       </div>
     </form>
+  );
+}
+
+/** A dialog over the panel: Esc or the backdrop closes it, and the page behind does not scroll. */
+function Modal({
+  title,
+  onClose,
+  children,
+}: {
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    box.current?.querySelector<HTMLElement>("input, textarea, button")?.focus();
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = overflow;
+    };
+  }, [onClose]);
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-canvas/70 backdrop-blur-sm sm:items-center sm:p-5"
+      onMouseDown={onClose}
+    >
+      <div
+        ref={box}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        onMouseDown={(e) => e.stopPropagation()}
+        className="max-h-[92vh] w-full overflow-y-auto rounded-t-2xl border border-line bg-canvas p-5 shadow-2xl sm:max-w-xl sm:rounded-2xl sm:p-8"
+      >
+        <div className="mb-5 flex items-center justify-between gap-3">
+          <h2 className="display text-2xl">{title}</h2>
+          <button
+            type="button"
+            onClick={onClose}
+            className="grid size-11 place-items-center text-ink-soft hover:text-ink"
+            aria-label="Close"
+          >
+            <X className="size-4" aria-hidden />
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
   );
 }

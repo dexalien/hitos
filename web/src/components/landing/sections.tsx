@@ -79,7 +79,7 @@ export function Footer() {
           <p className="mt-5 text-sm text-ink-soft">{t.footer.line}</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <a href={site.repo} className="inline-flex min-h-11 items-center gap-2 px-3 text-sm text-ink-soft hover:text-ink">
+          <a href={site.repo} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 px-3 text-sm text-ink-soft hover:text-ink">
             {t.footer.repo}
             <ArrowUpRight className="size-4" aria-hidden />
           </a>
