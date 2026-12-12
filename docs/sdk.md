@@ -9,7 +9,7 @@ Add milestone payments with a committee brake to your own platform, without depl
 | | |
 |---|---|
 | The live deployment, preconfigured | `PREPROD` holds the Settings instance, the script address and the thread-token policy. `connectHitos` checks at start-up that the bundled validator derives exactly that address. |
-| One method per action | `open`, `withdraw`, `setStatus` (pause and resume), `refund`, `expire`, `listAgreements`, `findAgreement`, `fromPartial` for co-signing |
+| One method per action | `open` (with optional `requireApproval`), `withdraw`, `approve`, `setStatus` (pause and resume), `refund`, `expire`, `listAgreements`, `findAgreement`, `fromPartial` for co-signing |
 | Unsigned transactions | Every method returns a transaction you sign where you want: a browser wallet, a backend key, or several committee members in turn |
 | Any wallet | A CIP-30 API from Lace or Eternl, or a `MeshWallet` on a server, as the executor agent uses |
 | Any preprod provider | One key: Demeter, Koios or a Blockfrost project ID; the SDK picks the provider from its shape |
@@ -52,6 +52,10 @@ await built.submit();
 // 2 · The executor claims each milestone once its date passes.
 const agreement = await hitos.findAgreement(tokenName);
 const claim = await hitos.withdraw(agreement!);
+
+// In approval mode (open with requireApproval: true), the funder approves each
+// milestone first, alone; the committee can approve it too, with its threshold.
+// const ok = await hitos.approve(agreement!, [funderKeyHash]);
 
 // 3 · The committee pauses: one member signs and passes the text on…
 const pause = await hitos.setStatus(agreement!, "Paused", [memberA, memberB]);
