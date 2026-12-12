@@ -11,7 +11,7 @@
   Pitch <a href="docs/pitch.md">EN</a> / <a href="docs/pitch.es.md">ES</a> ·
   Business model <a href="docs/business-model.md">EN</a> / <a href="docs/business-model.es.md">ES</a> ·
   <a href="https://hitos-ten.vercel.app/llms.txt">llms.txt</a> ·
-  <a href="https://preprod.cardanoscan.io/address/addr_test1wznat9d533unp5zt94t9nhwalpy7klr9nzw883v0t5lsu6gvydm3q">The contract on Cardanoscan</a>
+  <a href="https://preprod.cardanoscan.io/address/addr_test1wzcsq0tzpet9yfzqhtndlpa88e6fg8vk5eu4q5g7mdqf2vggy5ae7">The contract on Cardanoscan</a>
 </p>
 
 <p align="center">
@@ -26,9 +26,9 @@ Built at the Cardano DevX Hackathon (10–13 Dec 2026), scaffolded with cardano-
 |---|---|
 | Repository | https://github.com/dexalien/hitos |
 | Network | Cardano preprod |
-| Hitos validator (spend) | [`addr_test1wznat9d533unp5zt94t9nhwalpy7klr9nzw883v0t5lsu6gvydm3q`](https://preprod.cardanoscan.io/address/addr_test1wznat9d533unp5zt94t9nhwalpy7klr9nzw883v0t5lsu6gvydm3q) |
-| Thread-token policy (mint, same script) | [`a7d595b48c7930d04b2d5659ddddf849eb7c65989c73c58f5d3f0e69`](https://preprod.cardanoscan.io/tokenPolicy/a7d595b48c7930d04b2d5659ddddf849eb7c65989c73c58f5d3f0e69) |
-| First deployment, before approval mode (still served by the app and the SDK) | [`addr_test1wrppvaj3lf950lyf3x2tjjwnc4h5p0s9qc8ex9e5wkdev0scklgak`](https://preprod.cardanoscan.io/address/addr_test1wrppvaj3lf950lyf3x2tjjwnc4h5p0s9qc8ex9e5wkdev0scklgak) · policy [`c2167651fa4b47fc…`](https://preprod.cardanoscan.io/tokenPolicy/c2167651fa4b47fc898994b949d3c56f40be05060f931734759b963e) |
+| Hitos validator (spend) | [`addr_test1wzcsq0tzpet9yfzqhtndlpa88e6fg8vk5eu4q5g7mdqf2vggy5ae7`](https://preprod.cardanoscan.io/address/addr_test1wzcsq0tzpet9yfzqhtndlpa88e6fg8vk5eu4q5g7mdqf2vggy5ae7) |
+| Thread-token policy (mint, same script) | [`b1003d620e56522440bae6df87a73e74941d96a67950511edb409531`](https://preprod.cardanoscan.io/tokenPolicy/b1003d620e56522440bae6df87a73e74941d96a67950511edb409531) |
+| Earlier deployments, still served by the app and the SDK | v2, approval mode: [`addr_test1wznat9d533…`](https://preprod.cardanoscan.io/address/addr_test1wznat9d533unp5zt94t9nhwalpy7klr9nzw883v0t5lsu6gvydm3q) · v1, the first: [`addr_test1wrppvaj3lf…`](https://preprod.cardanoscan.io/address/addr_test1wrppvaj3lf950lyf3x2tjjwnc4h5p0s9qc8ex9e5wkdev0scklgak) ([what changed](spec/hitos.md#deployments)) |
 | ContractsLibrary Settings | [`addr_test1wpnx220u9jh63y8neu9v48ncp8egxludz2nz63kh7hgunwghezvel`](https://preprod.cardanoscan.io/address/addr_test1wpnx220u9jh63y8neu9v48ncp8egxludz2nz63kh7hgunwghezvel) · policy [`666529fc2cafa890f3cf0aca9e7809f2837f8d12a62d46d7f5d1c9b9`](https://preprod.cardanoscan.io/tokenPolicy/666529fc2cafa890f3cf0aca9e7809f2837f8d12a62d46d7f5d1c9b9) |
 | A milestone withdrawn on chain | [`fb6daba4f13886f6…`](https://preprod.cardanoscan.io/transaction/fb6daba4f13886f60d2301850d3e5616a8e8751041b38a8cef0e87af2fa9c423) |
 | A 2-of-3 committee pause on chain | [`027bc2c2053b7869…`](https://preprod.cardanoscan.io/transaction/027bc2c2053b7869efe36b65aa79dec6ed75bafc3cf17b9fb62f75ca821a9715) |
@@ -121,20 +121,21 @@ Each one is enforced by the validator and covered by a named test in [`on-chain/
 
 | Attack | Defence | Test |
 |---|---|---|
-| Double satisfaction | exactly one agreement input per transaction | `double_satisfaction_fails` |
+| Double satisfaction | one agreement input of this script per transaction, counted by payment credential so a stake variant of the address does not slip through; every payout is tagged with the agreement's thread-token name, so one output can never pay two agreements | `double_satisfaction_fails`, `double_satisfaction_across_stake_addresses_fails`, `withdraw_payout_tagged_for_another_agreement_fails` |
+| Tranche to someone else | the payout must go to the executor and carry the agreement's tag | `withdraw_to_someone_else_fails`, `withdraw_untagged_payout_fails` |
 | Fake UTxO at the script address | only UTxOs holding the thread token are agreements | `fake_agreement_without_token_fails` |
 | Time manipulation | dates are compared with the lower bound of the validity range | `withdraw_before_unlock_fails`, `expire_at_deadline_fails` |
 | Altered continuation | the expected datum is rebuilt and compared whole | `withdraw_with_altered_datum_fails` |
 | Taking more than the tranche | the continuation keeps input − tranche | `withdraw_taking_more_than_the_milestone_fails` |
 | Withdrawing during a dispute | status must be Active and Settings unpaused | `withdraw_while_agreement_paused_fails`, `withdraw_while_protocol_paused_fails` |
 | One member acting alone | ContractsLibrary `members_signed` with the threshold | `pause_by_one_member_fails`, `pause_by_executor_fails` |
-| Refund to someone else | the whole value must reach the funder | `refund_to_someone_else_fails` |
+| Refund to someone else, or only part of it | everything the agreement holds, not only the milestones, must reach the funder in an output tagged for this agreement | `refund_to_someone_else_fails`, `refund_keeping_the_extra_fails`, `refund_underpaid_fails` |
 | Funds trapped by the protocol brake | the brake holds withdrawals only: the committee can still refund and the funder can still expire | `refund_while_protocol_paused`, `expire_while_protocol_paused` |
 | Unreachable or unordered agreement | checked when the token is minted | `open_unreachable_threshold_fails`, `open_unordered_milestones_fails` |
 | Withdrawing an unapproved milestone | in approval mode Withdraw needs the approval flag, and the continuation clears it for the next milestone | `withdraw_unapproved_milestone_fails`, `withdraw_keeping_the_approval_fails` |
 | Approving alone or as the executor | only the funder, or the committee with its threshold, can approve | `approve_by_one_member_fails`, `approve_by_executor_fails` |
 
-`aiken check` runs 50 tests: 43 for Hitos and 7 from the template.
+`aiken check` runs 72 tests: 65 for Hitos and 7 from the template.
 
 ## Trust model and known limits
 
@@ -146,8 +147,9 @@ What each power can and cannot do, and the limits we know of, with how each one 
 | The protocol brake | whoever holds the Settings key can stop withdrawals in every agreement at once | it only holds withdrawals: it never moves funds, and refunds and expiry keep working (tested). On preprod it is a test key. Settings accepts a script credential as well as a key, so on mainnet the brake moves to a 2-of-3 multisig ([Road to mainnet](#road-to-mainnet)) |
 | A pause stops the whole agreement | the committee cannot pause one milestone and let the others through | with approval mode on, each milestone waits for its own approval, so a disputed one can be held while the ones before it were paid; a per-milestone pause for optimistic agreements is in [What comes next](#what-comes-next) |
 | A minimum per agreement | while it waits for its last milestone, the agreement output holds only that amount, and Cardano needs about 2 ADA for an output with a token and a datum | the off-chain library and the app refuse a last milestone under 2.5 ADA when the agreement opens, so it never gets stuck halfway |
+| Earlier deployments keep their rules | agreements opened on v1 and v2 stay on those scripts, which predate the payout tags and the whole-value refund | new agreements open on v3; the earlier agreements on preprod are demo ones, and the app and SDK keep serving them so their history stays readable |
 | Payments in ADA only | a long agreement carries the ADA price risk | native-token and stablecoin milestones are next |
-| No audit yet | the validator has 43 tests of its own and an end-to-end devnet run of every branch, but no external review | the audit comes before any mainnet funds |
+| No audit yet | the validator has 65 tests of its own and an end-to-end devnet run of every branch, but no external review | the audit comes before any mainnet funds |
 
 ## An agent as executor
 
@@ -184,8 +186,10 @@ Every agreement is one UTxO at the script address with an inline datum, so its w
 | `milestones` | `List<Milestone>` | remaining tranches, ordered by date |
 | `expire_at` | `Int` (POSIX ms) | from then on the funder can recover the rest |
 | `status` | `Active \| Paused` | dispute state of this agreement |
+| `require_approval` | `Bool` | approval mode, fixed when the agreement opens |
+| `next_approved` | `Bool` | the next milestone is approved (approval mode only); cleared by each withdrawal |
 
-To follow one agreement, open the [thread-token policy](https://preprod.cardanoscan.io/tokenPolicy/a7d595b48c7930d04b2d5659ddddf849eb7c65989c73c58f5d3f0e69) on Cardanoscan (or the [first deployment's](https://preprod.cardanoscan.io/tokenPolicy/c2167651fa4b47fc898994b949d3c56f40be05060f931734759b963e)): each token is one agreement, and its history lists every transaction that moved it. All demo transactions are also in [`deployments/preprod.json`](deployments/preprod.json) and [`deployments/preprod-v2.json`](deployments/preprod-v2.json). In the app, **On-chain history** shows the same record for each open agreement, decoded from chain data.
+To follow one agreement, open the [thread-token policy](https://preprod.cardanoscan.io/tokenPolicy/b1003d620e56522440bae6df87a73e74941d96a67950511edb409531) on Cardanoscan (or the earlier deployments': [v2](https://preprod.cardanoscan.io/tokenPolicy/a7d595b48c7930d04b2d5659ddddf849eb7c65989c73c58f5d3f0e69), [v1](https://preprod.cardanoscan.io/tokenPolicy/c2167651fa4b47fc898994b949d3c56f40be05060f931734759b963e)): each token is one agreement, and its history lists every transaction that moved it. All demo transactions are also in [`deployments/preprod.json`](deployments/preprod.json), [`preprod-v2.json`](deployments/preprod-v2.json) and [`preprod-v3.json`](deployments/preprod-v3.json). In the app, **On-chain history** shows the same record for each open agreement, decoded from chain data.
 
 ## What the hackathon asks for, and where it is
 
@@ -194,8 +198,8 @@ To follow one agreement, open the [thread-token policy](https://preprod.cardanos
 | Public repository created after the opening | created 10 Dec 2026, 13:39 UTC |
 | First commit is the cardano-init output, untouched | [`d2decf0`](https://github.com/dexalien/hitos/commit/d2decf0): `cardano-init 0.6.1 --contracts-library --devnet yaci` |
 | Uses ContractsLibrary | Settings read in the validator; `smart_wallet/checks.members_signed` for the committee; `@contracts-library/meshjs` for the Settings transactions |
-| `just build` and `just test` pass, including the devnet end-to-end tests | 50 Aiken checks, 16 off-chain unit tests, and two end-to-end tests on Yaci DevKit ([Hitos](off-chain/src/hitos.integration.test.ts), which runs every branch, approval mode included, and the template's) |
-| Our own tests for our validators | 43 tests in [`hitos.ak`](on-chain/validators/hitos.ak), 7 off-chain unit tests in [`hitos.test.ts`](off-chain/src/hitos.test.ts) and [`sdk.test.ts`](off-chain/src/sdk.test.ts), and the Hitos end-to-end test |
+| `just build` and `just test` pass, including the devnet end-to-end tests | 72 Aiken checks, 18 off-chain unit tests, and two end-to-end tests on Yaci DevKit ([Hitos](off-chain/src/hitos.integration.test.ts), which runs every branch, approval mode included, and the template's) |
+| Our own tests for our validators | 65 tests in [`hitos.ak`](on-chain/validators/hitos.ak), 9 off-chain unit tests in [`hitos.test.ts`](off-chain/src/hitos.test.ts) and [`sdk.test.ts`](off-chain/src/sdk.test.ts), and the Hitos end-to-end test |
 | What came from the template | [`giftcard.ak`](on-chain/validators/giftcard.ak), [`spec/giftcard.md`](spec/giftcard.md), the off-chain gift card and Settings modules, their 7 Aiken checks, 9 unit tests and end-to-end test come from cardano-init untouched; everything else is ours |
 | Validators on preprod, with addresses and policy IDs in the README | the table at the top of this page |
 | Team members and an overview in the README | [Team](#team) and this page |
@@ -218,16 +222,16 @@ The CIP-57 blueprint is the only interface between on-chain and off-chain: the o
 
 | Path | Contents |
 |---|---|
-| [`on-chain/validators/hitos.ak`](on-chain/validators/hitos.ak) | The validator (mint and spend) and its 43 tests |
+| [`on-chain/validators/hitos.ak`](on-chain/validators/hitos.ak) | The validator (mint and spend) and its 65 tests |
 | [`on-chain/lib/hitos/types.ak`](on-chain/lib/hitos/types.ak) | Datum, redeemer and mint-action types |
-| [`off-chain/src/hitos.ts`](off-chain/src/hitos.ts) | Transaction builders: open, withdraw, approve, pause/resume, refund, expire, co-sign; reads both deployments |
+| [`off-chain/src/hitos.ts`](off-chain/src/hitos.ts) | Transaction builders: open, withdraw, approve, pause/resume, refund, expire, co-sign; reads and acts on every deployment |
 | [`off-chain/src/sdk.ts`](off-chain/src/sdk.ts) | `connectHitos`: the live deployment preconfigured, for platforms that embed Hitos ([guide](docs/sdk.md)); [`sdk-example.ts`](off-chain/src/sdk-example.ts) runs the guide on preprod |
 | [`off-chain/src/hitos.integration.test.ts`](off-chain/src/hitos.integration.test.ts) | Devnet end-to-end test of every branch |
 | [`off-chain/src/deploy-preprod.ts`](off-chain/src/deploy-preprod.ts) | Preprod deploy and demo lifecycle |
 | [`off-chain/src/agent.ts`](off-chain/src/agent.ts) | Executor agent: watch mode, the preprod demo run and the showcase agreement |
 | [`web/src/app/api/`](web/src/app/api/) | Read-only routes: open agreements and each agreement's history, decoded from Koios |
 | [`web/`](web/) | The web app: landing, docs and agreements panel |
-| [`deployments/preprod.json`](deployments/preprod.json), [`preprod-v2.json`](deployments/preprod-v2.json) | Every preprod identifier and transaction, for the first deployment and the current one |
+| [`deployments/preprod.json`](deployments/preprod.json), [`preprod-v2.json`](deployments/preprod-v2.json), [`preprod-v3.json`](deployments/preprod-v3.json) | Every preprod identifier and transaction, for each deployment |
 | [`spec/hitos.md`](spec/hitos.md) | Protocol specification |
 | [`docs/devex-notes.md`](docs/devex-notes.md) | Developer-experience notes: what worked, where we got stuck, and a suggestion for each |
 
@@ -282,7 +286,7 @@ To deploy your own instance, set `MNEMONIC` (a funded preprod test wallet) and `
 |---|---|
 | The validator, thread tokens, committee check and Settings brake, on preprod | The sample committee is three accounts of one test wallet, so anyone can replay every signature alone. A pause between two people, each with their own wallet, was built and co-signed in the deployed app: [opened](https://preprod.cardanoscan.io/transaction/c4e505158b68279fe3dc0858e7aa546719923efbf8dcb0bdca1dae89513bc98c), [paused](https://preprod.cardanoscan.io/transaction/9e2b59fa4af1240b9aa020c89bf308890afab37aab19cda21a765f6145f1ef19) |
 | Eight demo transactions (Settings launch, open, withdraw, pause, resume, a second open, its pause and its refund) and the executor-agent run | Demo dates are minutes apart so the whole cycle fits in a session; real agreements use weeks |
-| Every branch, including rejected attempts, exercised on a Yaci devnet; on preprod, the agent's withdrawal while paused fails evaluation against the deployed script | Rejected attempts leave no transaction on preprod by design: the network refuses them before submission |
+| Every branch exercised on a Yaci devnet, including attempts the validator refuses (a withdrawal while paused or under the protocol brake, one member acting alone); on preprod, the agent's withdrawal while paused fails evaluation against the deployed script | Rejected attempts leave no transaction on preprod by design: the network refuses them before submission |
 | The web app reads the script address with no key and builds and submits real transactions with a CIP-30 wallet: an agreement [opened](https://preprod.cardanoscan.io/transaction/9645d161c0b5173b97c5f240638e1f7c1d9ded936a47ad3d32205b449251a1a5) and a milestone [withdrawn](https://preprod.cardanoscan.io/transaction/0d6165d1cb8002ea32ba598592816cefc32fd2e891cdf9e8dc1d3e81187573b4) from the deployed app with Lace | The **Sample** and **▶ Story** views add fixed example data, to show every state at a glance |
 
 ## What comes next
@@ -304,7 +308,7 @@ The protocol runs on preprod today, and it moves to mainnet only after an indepe
 
 | Stage | What happens | Done when |
 |---|---|---|
-| 1 · Audit | An independent audit of `hitos.ak`, starting from the [specification](spec/hitos.md), the guardrails table and the 30 validator tests | the findings are fixed and the report is published in the repository |
+| 1 · Audit | An independent audit of `hitos.ak`, starting from the [specification](spec/hitos.md), the guardrails table and the validator's 65 tests | the findings are fixed and the report is published in the repository |
 | 2 · Guarded launch | Settings and Hitos on mainnet, with the protocol brake held by a 2-of-3 multisig instead of a test key, and small agreements only | no single key can pull the brake and every launch transaction is listed here, as preprod is today |
 | 3 · First users | Grant programs and DAO treasuries that pay builders in milestones, and teams that pay agents per job | real agreements open, with their history readable in the app |
 | 4 · Scale | Stablecoin milestones, an indexer for agreements and a committee service for parties without their own | the items in [What comes next](#what-comes-next) are shipped |

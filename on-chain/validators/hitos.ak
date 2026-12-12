@@ -3,7 +3,8 @@ use aiken/collection/dict
 use aiken/collection/list
 use aiken/crypto.{VerificationKeyHash, blake2b_256}
 use aiken/interval.{Finite}
-use cardano/address.{Address, Script, VerificationKey}
+use aiken/primitive/bytearray
+use cardano/address.{Address, Inline, Script, VerificationKey}
 use cardano/assets.{AssetName, PolicyId, lovelace_of, quantity_of}
 use cardano/transaction.{
   InlineDatum, Input, Output, OutputReference, Transaction, ValidityRange,
@@ -41,7 +42,9 @@ validator hitos(settings_policy: PolicyId, settings_token_name: AssetName) {
           tx.outputs,
           fn(output) { quantity_of(output.value, policy_id, token_name) == 1 },
         )
-        expect output.address.payment_credential == Script(policy_id)
+        // An enterprise address: every agreement lives at the one address the
+        // spend handler counts inputs against and the off-chain code lists.
+        expect output.address == Address(Script(policy_id), None)
         expect InlineDatum(raw) = output.datum
         expect datum: HitosDatum = raw
         and {
@@ -70,9 +73,17 @@ validator hitos(settings_policy: PolicyId, settings_token_name: AssetName) {
     expect [Pair(token_name, 1)] = own_input.output.value
       |> assets.tokens(own_hash)
       |> dict.to_pairs()
-    // Double satisfaction: one agreement per transaction.
+    // Double satisfaction: one agreement of this script per transaction,
+    // whatever the stake part of the address. Payouts are also tagged with
+    // the thread-token name (see `paid_to`), so an output can only ever pay
+    // the agreement it names, even next to another script's agreement.
     expect
-      list.count(tx.inputs, fn(input) { input.output.address == own_address }) == 1
+      list.count(
+        tx.inputs,
+        fn(input) {
+          input.output.address.payment_credential == Script(own_hash)
+        },
+      ) == 1
     let in_lovelace = lovelace_of(own_input.output.value)
     let committee_signed = members_signed(
       datum.members,
@@ -105,7 +116,7 @@ validator hitos(settings_policy: PolicyId, settings_token_name: AssetName) {
           !settings.pause_protocol,
           signed_by(tx, datum.executor),
           starts_at_or_after(tx.validity_range, milestone.unlock_at),
-          paid_to(tx, datum.executor) >= milestone.amount,
+          paid_to(tx, datum.executor, token_name) >= milestone.amount,
           closes_out,
         }
       }
@@ -151,7 +162,8 @@ validator hitos(settings_policy: PolicyId, settings_token_name: AssetName) {
       Refund -> and {
           datum.status == Paused,
           committee_signed,
-          paid_to(tx, datum.funder) >= total(datum.milestones),
+          // Everything the agreement holds goes back, not only the milestones.
+          paid_to(tx, datum.funder, token_name) >= in_lovelace,
           burns(tx, own_hash, token_name),
         }
       Expire -> and {
@@ -196,8 +208,12 @@ pub fn well_formed(datum: HitosDatum) -> Bool {
     },
   )
   expect Some(last) = ascending
+  let is_key = fn(k: VerificationKeyHash) { bytearray.length(k) == 28 }
   and {
     datum.milestones != [],
+    is_key(datum.funder),
+    is_key(datum.executor),
+    list.all(datum.members, is_key),
     datum.expire_at > last,
     datum.threshold > 0,
     datum.threshold <= list.length(list.unique(datum.members)),
@@ -218,12 +234,22 @@ fn starts_at_or_after(range: ValidityRange, point: Int) -> Bool {
   }
 }
 
-fn paid_to(tx: Transaction, key: VerificationKeyHash) -> Int {
+/// Lovelace paid to `key` in outputs tagged with this agreement's thread-token
+/// name as inline datum. The tag ties each payout to one agreement.
+fn paid_to(
+  tx: Transaction,
+  key: VerificationKeyHash,
+  token_name: AssetName,
+) -> Int {
+  let tag: Data = token_name
   list.foldl(
     tx.outputs,
     0,
     fn(output, acc) {
-      if output.address.payment_credential == VerificationKey(key) {
+      if and {
+        output.address.payment_credential == VerificationKey(key),
+        output.datum == InlineDatum(tag),
+      } {
         acc + lovelace_of(output.value)
       } else {
         acc
@@ -333,13 +359,20 @@ fn agreement_output(datum: HitosDatum, lovelace: Int) -> Output {
   }
 }
 
+/// A payout to `key`, tagged with the test agreement's thread-token name.
 fn pay(key: VerificationKeyHash, lovelace: Int) -> Output {
+  let tag: Data = t_token()
   Output {
     address: address.from_verification_key(key),
     value: assets.from_lovelace(lovelace),
-    datum: transaction.NoDatum,
+    datum: InlineDatum(tag),
     reference_script: None,
   }
+}
+
+/// A payout to `key` with no tag.
+fn pay_untagged(key: VerificationKeyHash, lovelace: Int) -> Output {
+  Output { ..pay(key, lovelace), datum: transaction.NoDatum }
 }
 
 fn spend_tx(
@@ -696,6 +729,257 @@ test refund_to_someone_else_fails() fail {
   run(d, Refund, tx)
 }
 
+// Hardening: payouts, double satisfaction, and every negative path ------------
+
+/// The test script's address with a stake part: same payment credential.
+fn t_staked_script() -> Address {
+  Address {
+    payment_credential: Script(t_hash),
+    stake_credential: Some(Inline(VerificationKey(t_m1))),
+  }
+}
+
+/// A second agreement of the same script, at a stake variant of its address.
+fn second_agreement(d: HitosDatum, lovelace: Int) -> Input {
+  let other: AssetName = #"0101010101010101010101010101010101010101010101010101010101010101"
+  Input {
+    output_reference: OutputReference { ..t_ref, output_index: 1 },
+    output: Output {
+      address: t_staked_script(),
+      value: assets.from_lovelace(lovelace) |> assets.add(t_hash, other, 1),
+      datum: InlineDatum(d),
+      reference_script: None,
+    },
+  }
+}
+
+test withdraw_to_someone_else_fails() fail {
+  let tx = spend_tx(
+    t_datum(two_milestones(), Active),
+    30_000_000,
+    [
+      pay(t_m1, 10_000_000),
+      agreement_output(t_datum(rest(), Active), 20_000_000),
+    ],
+    [t_executor],
+    1_000,
+    False,
+  )
+  run(t_datum(two_milestones(), Active), Withdraw, tx)
+}
+
+test withdraw_untagged_payout_fails() fail {
+  let tx = spend_tx(
+    t_datum(two_milestones(), Active),
+    30_000_000,
+    [
+      pay_untagged(t_executor, 10_000_000),
+      agreement_output(t_datum(rest(), Active), 20_000_000),
+    ],
+    [t_executor],
+    1_000,
+    False,
+  )
+  run(t_datum(two_milestones(), Active), Withdraw, tx)
+}
+
+test withdraw_payout_tagged_for_another_agreement_fails() fail {
+  let other: Data = #"0101010101010101010101010101010101010101010101010101010101010101"
+  let tx = spend_tx(
+    t_datum(two_milestones(), Active),
+    30_000_000,
+    [
+      Output { ..pay(t_executor, 10_000_000), datum: InlineDatum(other) },
+      agreement_output(t_datum(rest(), Active), 20_000_000),
+    ],
+    [t_executor],
+    1_000,
+    False,
+  )
+  run(t_datum(two_milestones(), Active), Withdraw, tx)
+}
+
+test withdraw_with_open_validity_start_fails() fail {
+  let tx = first_withdraw_tx(t_datum(rest(), Active), 20_000_000, 1_000)
+  run(
+    t_datum(two_milestones(), Active),
+    Withdraw,
+    Transaction { ..tx, validity_range: interval.everything },
+  )
+}
+
+test withdraw_continuation_without_token_fails() fail {
+  let cont = Output {
+    ..agreement_output(t_datum(rest(), Active), 20_000_000),
+    value: assets.from_lovelace(20_000_000),
+  }
+  let tx = spend_tx(
+    t_datum(two_milestones(), Active),
+    30_000_000,
+    [pay(t_executor, 10_000_000), cont],
+    [t_executor],
+    1_000,
+    False,
+  )
+  run(t_datum(two_milestones(), Active), Withdraw, tx)
+}
+
+test withdraw_with_two_outputs_at_the_script_fails() fail {
+  let tx = spend_tx(
+    t_datum(two_milestones(), Active),
+    30_000_000,
+    [
+      pay(t_executor, 10_000_000),
+      agreement_output(t_datum(rest(), Active), 20_000_000),
+      agreement_output(t_datum(rest(), Active), 2_000_000),
+    ],
+    [t_executor],
+    1_000,
+    False,
+  )
+  run(t_datum(two_milestones(), Active), Withdraw, tx)
+}
+
+// Two agreements of this script in one transaction, one at a stake variant of
+// the address: refused, so one payout can never satisfy both.
+test double_satisfaction_across_stake_addresses_fails() fail {
+  let d = t_datum(two_milestones(), Paused)
+  let tx = spend_tx(
+    d,
+    30_000_000,
+    [pay(t_funder, 30_000_000)],
+    [t_m1, t_m2],
+    0,
+    True,
+  )
+  run(
+    d,
+    Refund,
+    Transaction { ..tx, inputs: [second_agreement(d, 30_000_000), ..tx.inputs] },
+  )
+}
+
+test resume_by_one_member_fails() fail {
+  run(
+    t_datum(two_milestones(), Paused),
+    Resume,
+    status_tx(Paused, Active, [t_m2]),
+  )
+}
+
+test pause_changing_another_field_fails() fail {
+  let d = t_datum(two_milestones(), Active)
+  let tx = spend_tx(
+    d,
+    30_000_000,
+    [
+      agreement_output(
+        HitosDatum { ..d, status: Paused, executor: t_m1 },
+        30_000_000,
+      ),
+    ],
+    [t_m1, t_m2],
+    0,
+    False,
+  )
+  run(d, Pause, tx)
+}
+
+test refund_by_one_member_fails() fail {
+  let d = t_datum(two_milestones(), Paused)
+  run(
+    d,
+    Refund,
+    spend_tx(d, 30_000_000, [pay(t_funder, 30_000_000)], [t_m1], 0, True),
+  )
+}
+
+test refund_underpaid_fails() fail {
+  let d = t_datum(two_milestones(), Paused)
+  run(
+    d,
+    Refund,
+    spend_tx(d, 30_000_000, [pay(t_funder, 29_999_999)], [t_m1, t_m2], 0, True),
+  )
+}
+
+// The agreement holds more than its milestones (e.g. a top-up): all of it goes
+// back to the funder, not only the milestones.
+test refund_keeping_the_extra_fails() fail {
+  let d = t_datum(two_milestones(), Paused)
+  run(
+    d,
+    Refund,
+    spend_tx(
+      d,
+      32_000_000,
+      [pay(t_funder, 30_000_000), pay_untagged(t_m1, 2_000_000)],
+      [t_m1, t_m2],
+      0,
+      True,
+    ),
+  )
+}
+
+test refund_whole_value_with_extra() {
+  let d = t_datum(two_milestones(), Paused)
+  run(
+    d,
+    Refund,
+    spend_tx(d, 32_000_000, [pay(t_funder, 32_000_000)], [t_m1, t_m2], 0, True),
+  )
+}
+
+test refund_untagged_fails() fail {
+  let d = t_datum(two_milestones(), Paused)
+  run(
+    d,
+    Refund,
+    spend_tx(
+      d,
+      30_000_000,
+      [pay_untagged(t_funder, 30_000_000)],
+      [t_m1, t_m2],
+      0,
+      True,
+    ),
+  )
+}
+
+test refund_without_burn_fails() fail {
+  let d = t_datum(two_milestones(), Paused)
+  run(
+    d,
+    Refund,
+    spend_tx(d, 30_000_000, [pay(t_funder, 30_000_000)], [t_m1, t_m2], 0, False),
+  )
+}
+
+test expire_without_funder_signature_fails() fail {
+  let d = t_datum(two_milestones(), Active)
+  run(
+    d,
+    Expire,
+    spend_tx(d, 30_000_000, [pay(t_funder, 30_000_000)], [t_m1], 10_001, True),
+  )
+}
+
+test expire_without_burn_fails() fail {
+  let d = t_datum(two_milestones(), Active)
+  run(
+    d,
+    Expire,
+    spend_tx(
+      d,
+      30_000_000,
+      [pay(t_funder, 30_000_000)],
+      [t_funder],
+      10_001,
+      False,
+    ),
+  )
+}
+
 // Expire ------------------------------------------------------------------------
 
 test expire_after_deadline() {
@@ -801,6 +1085,56 @@ test open_without_seed_fails() fail {
     inputs: [],
   }
   run_open(tx)
+}
+
+test open_at_a_stake_address_fails() fail {
+  run_open(
+    open_tx(t_datum(two_milestones(), Active), 30_000_000, t_staked_script()),
+  )
+}
+
+test open_with_the_wrong_token_name_fails() fail {
+  let tx = open_tx(t_datum(two_milestones(), Active), 30_000_000, t_script())
+  let wrong: AssetName = #"0101010101010101010101010101010101010101010101010101010101010101"
+  run_open(
+    Transaction {
+      ..tx,
+      outputs: [
+        Output {
+          ..agreement_output(t_datum(two_milestones(), Active), 30_000_000),
+          value: assets.from_lovelace(30_000_000)
+            |> assets.add(t_hash, wrong, 1),
+        },
+      ],
+      mint: assets.from_asset(t_hash, wrong, 1),
+    },
+  )
+}
+
+test open_minting_two_tokens_fails() fail {
+  let tx = open_tx(t_datum(two_milestones(), Active), 30_000_000, t_script())
+  run_open(Transaction { ..tx, mint: assets.from_asset(t_hash, t_token(), 2) })
+}
+
+test open_with_a_short_member_key_fails() fail {
+  let d = HitosDatum {
+    ..t_datum(two_milestones(), Active),
+    members: [t_m1, t_m2, #"a3"],
+  }
+  run_open(open_tx(d, 30_000_000, t_script()))
+}
+
+test close_minting_fails() fail {
+  hitos.mint(
+    helpers.test_settings_policy,
+    helpers.test_settings_token_name,
+    Close,
+    t_hash,
+    Transaction {
+      ..transaction.placeholder,
+      mint: assets.from_asset(t_hash, t_token(), 1),
+    },
+  )
 }
 
 // Shared test vector with off-chain/src/hitos.test.ts: both sides must derive

@@ -13,7 +13,7 @@ A funder locks ADA for an executor, split into milestones with unlock dates. The
 
 ## Types
 
-The first deployment had the datum without the two approval fields and an `Action` without `Approve`; the current one (v2) adds them. The off-chain library reads and acts on both.
+The first deployment had the datum without the two approval fields and an `Action` without `Approve`; later deployments have both (see [Deployments](#deployments)).
 
 ```aiken
 pub type Milestone {
@@ -48,41 +48,49 @@ pub type Action {
 }
 ```
 
-## Validators
+## Validator
 
-- `agreement` (mint, one-shot): mints the thread token that identifies one agreement. Parameterised by an `OutputReference` that must be spent, so the token is unique. Burned when the agreement closes.
-- `hitos` (spend): parameterised by the thread-token policy and by the Settings NFT (`settings_policy`, `settings_token_name`), read as a reference input with `protocol_settings.read`.
+One Aiken validator, `hitos`, with two handlers and one hash: the `mint` handler is the policy of the thread tokens and the `spend` handler guards the agreements at the same script's address. It is parameterised by the Settings NFT (`settings_policy`, `settings_token_name`), read as a reference input with `protocol_settings.read`.
 
-Composed from ContractsLibrary: the Settings read (`contracts_library/settings/utils.get_settings_datum`) and the committee check (`contracts_library/smart_wallet/checks.members_signed(members, threshold, extra_signatories)`). The Settings flag is a single global UTxO and each change takes two transactions (propose, then apply), so it acts as the protocol-wide brake; disputes on one agreement use `status` in the datum.
+- **Open** (mint): the redeemer names a seed `OutputReference` that the transaction must spend. The token name is `blake2b_256(cbor(seed))`, so each token is unique. Exactly one token is minted, and it goes to the script's enterprise address with a well-formed datum: amounts > 0, dates strictly ascending, `expire_at` after the last date, 1 ≤ `threshold` ≤ distinct members, every key 28 bytes, status `Active`, `next_approved` false, and at least the sum of the milestones in lovelace.
+- **Close** (mint): burning only. The spend handler decides when an agreement closes.
+
+Composed from ContractsLibrary: the Settings read and the committee check (`contracts_library/smart_wallet/checks.members_signed(members, threshold, extra_signatories)`). The Settings flag is a single global UTxO and each change takes two transactions (propose, then apply), so it acts as the protocol-wide brake; disputes on one agreement use `status` in the datum.
 
 ## Rules per action
 
+Every spend first checks that the input holds exactly one thread token and that it is the only input of this script in the transaction (counted by payment credential). Payouts to the executor and refunds to the funder count only outputs tagged with the agreement's thread-token name as inline datum.
+
 | Action | Signed by | Time | Checks |
 |---|---|---|---|
-| Withdraw | executor | validity range starts at or after the first milestone's `unlock_at` | status `Active`; Settings not paused; executor receives ≥ `amount`; if milestones remain, one continuation output at the same address with the thread token, value = input − `amount` and datum = input datum with the first milestone removed; if it was the last one, the thread token is burned |
+| Withdraw | executor | validity range starts at or after the first milestone's `unlock_at` | status `Active`; Settings not paused; in approval mode, `next_approved`; tagged payout to the executor ≥ `amount`; if milestones remain, exactly one output back at the address with the token, at least input − `amount` in lovelace and the datum without the first milestone (and `next_approved` false); if it was the last one, the token is burned |
 | Approve | funder, or `threshold` members | — | `require_approval`; `next_approved` false → true; status `Active`; continuation with the same value and token; every other datum field unchanged |
 | Pause | `threshold` members | — | status `Active` → `Paused`; continuation with the same value and token; every other datum field unchanged |
 | Resume | `threshold` members | — | status `Paused` → `Active`; otherwise as Pause |
-| Refund | `threshold` members | — | status `Paused`; funder receives the whole locked value; thread token burned |
-| Expire | funder | validity range starts after `expire_at` | funder receives the whole locked value; thread token burned |
+| Refund | `threshold` members | — | status `Paused`; tagged payout to the funder ≥ everything the agreement holds; token burned |
+| Expire | funder | validity range starts after `expire_at` | token burned. The funder signs, so they choose where the value goes; the off-chain code pays it to the funder explicitly |
 
-Fund is not validated by `hitos`: the `agreement` policy checks at mint time that the token goes to the `hitos` address with a well-formed datum (amounts > 0, dates ascending, `expire_at` after the last date, 1 ≤ `threshold` ≤ number of members, and `next_approved` false).
-
-In approval mode, Withdraw also needs `next_approved`, and its continuation sets it back to false, so each milestone needs its own approval.
+In approval mode, Withdraw needs `next_approved`, and its continuation sets it back to false, so each milestone needs its own approval.
 
 ## Attacks and defences
 
 | Attack | Defence |
 |---|---|
-| Double satisfaction | Exactly one input from the `hitos` address per transaction |
-| Fake UTxO at the script address | Only UTxOs holding the thread token are valid agreements |
-| Time manipulation | Decisions use the lower bound of the validity range, never the upper |
+| Double satisfaction | One input of this script per transaction, counted by payment credential (stake part ignored); payouts tagged with the thread-token name, so one output can never pay two agreements, even across scripts |
+| Fake UTxO at the script address | Only UTxOs holding exactly one thread token are agreements |
+| Time manipulation | Decisions use the lower bound of the validity range, never the upper; an unbounded start is refused |
 | Altered continuation datum | The expected datum is rebuilt and compared whole |
-| Tranche to the wrong address | The payment is checked against `executor` |
+| Tranche or refund to the wrong address | Payouts are checked against `executor` and `funder`, and must carry the tag |
+| Committee keeping part of a refund | Refund must return everything the agreement holds, not only the milestones |
 | Withdraw during a dispute | `status` must be `Active` and Settings `pause_protocol` must be false |
+| Agreement at a stake variant of the address | Open requires the enterprise script address |
 
-## Delivery steps
+## Deployments
 
-1. Fund + Withdraw (`members = [supervisor]`, `threshold = 1`), with tests for continuation and validity range.
-2. Pause / Resume, plus the rejected withdraw while paused (per agreement and through Settings).
-3. Committee 2 of 3, Refund and Expire.
+Agreements opened on earlier deployments keep working: the off-chain library rebuilds each one from its compiled code and acts on it with its own rules.
+
+| Version | What changed |
+|---|---|
+| 1 | First deployment: datum without the approval fields |
+| 2 | Approval mode (`require_approval`, `next_approved`, `Approve`) |
+| 3 | Payout tags, input count by payment credential, whole-value refund, enterprise address and key-length checks at Open |

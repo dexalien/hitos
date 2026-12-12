@@ -31,6 +31,7 @@ import {
 } from "./contract.js";
 import { bundledBlueprint } from "./blueprint.generated.js";
 import { HITOS_V1_CODE } from "./legacy-v1.js";
+import { HITOS_V2_CODE } from "./legacy-v2.js";
 
 // Off-chain bindings for the Hitos validator: optimistic milestone payments
 // with a dispute pause. One script is both the thread-token policy (mint) and
@@ -68,8 +69,11 @@ export type AgreementUtxo = {
   agreement: Agreement;
   /** Hex asset name of the thread token. */
   tokenName: string;
-  /** Which deployment holds it: 1 is the first (no approval mode), 2 the current. Default 2. */
-  version?: 1 | 2;
+  /**
+   * Which deployment holds it: 1 is the first (no approval mode), 2 added
+   * approval mode, 3 (current) tags payouts and refunds the whole value. Default 3.
+   */
+  version?: Version;
 };
 
 /**
@@ -83,12 +87,15 @@ export const MIN_LAST_MILESTONE = 2_500_000n;
 /** Spend redeemer indexes, in the order of the on-chain `Action` type. */
 const ACTION = { Withdraw: 0, Approve: 1, Pause: 2, Resume: 3, Refund: 4, Expire: 5 } as const;
 export type Action = keyof typeof ACTION;
+/** A Hitos deployment: 1 and 2 are kept so their agreements keep working. */
+export type Version = 1 | 2 | 3;
+
 /** The first deployment's `Action` type, before `Approve` existed. */
 const ACTION_V1: Partial<Record<Action, number>> = { Withdraw: 0, Pause: 1, Resume: 2, Refund: 3, Expire: 4 };
 
 // ------------------------------- data mapping ---------------------------------
 
-export function agreementToData(a: Agreement, version: 1 | 2 = 2) {
+export function agreementToData(a: Agreement, version: Version = 3) {
   if (version === 1) {
     return mConStr0([
       a.funder,
@@ -196,8 +203,8 @@ export class HitosContract {
   /** Address holding every agreement. */
   readonly address: string;
   private readonly networkId: 0 | 1;
-  /** Both deployments, current first: new agreements open on v2, v1 ones keep working. */
-  readonly deployments: { version: 1 | 2; script: string; policyId: string; address: string }[];
+  /** Every deployment, current first: new agreements open on v3, older ones keep working. */
+  readonly deployments: { version: Version; script: string; policyId: string; address: string }[];
 
   constructor(input: HitosContractInput) {
     this.provider = input.provider;
@@ -214,20 +221,24 @@ export class HitosContract {
       code: this.script,
       version: LANGUAGE_VERSION,
     });
-    const v1 = applyParamsToScript(HITOS_V1_CODE, [input.settings.policyId, input.settings.tokenName]);
+    const legacy = (version: Version, code: string) => {
+      const script = applyParamsToScript(code, [input.settings.policyId, input.settings.tokenName]);
+      return {
+        version,
+        script,
+        policyId: resolveScriptHash(script, LANGUAGE_VERSION),
+        address: this.builder.scriptAddress({ code: script, version: LANGUAGE_VERSION }),
+      };
+    };
     this.deployments = [
-      { version: 2, script: this.script, policyId: this.policyId, address: this.address },
-      {
-        version: 1,
-        script: v1,
-        policyId: resolveScriptHash(v1, LANGUAGE_VERSION),
-        address: this.builder.scriptAddress({ code: v1, version: LANGUAGE_VERSION }),
-      },
+      { version: 3, script: this.script, policyId: this.policyId, address: this.address },
+      legacy(2, HITOS_V2_CODE),
+      legacy(1, HITOS_V1_CODE),
     ];
   }
 
   private dep(a: AgreementUtxo) {
-    return this.deployments.find((d) => d.version === (a.version ?? 2))!;
+    return this.deployments.find((d) => d.version === (a.version ?? 3))!;
   }
 
   /** Enterprise address of a payment key hash, on this network. */
@@ -277,6 +288,23 @@ export class HitosContract {
   open = async (
     agreement: Omit<Agreement, "status">,
   ): Promise<{ built: BuiltTx; tokenName: string }> => {
+    // The same shape the mint handler checks, so a mistake reads as a sentence
+    // instead of a script-evaluation failure.
+    const ms = agreement.milestones;
+    if (ms.length === 0) throw new Error("An agreement needs at least one milestone");
+    ms.forEach((m, i) => {
+      if (m.amount <= 0n) throw new Error(`Milestone ${i + 1} must have a positive amount`);
+      if (i > 0 && m.unlockAt <= ms[i - 1].unlockAt) {
+        throw new Error(`Milestone ${i + 1} must unlock after milestone ${i}`);
+      }
+    });
+    if (agreement.expireAt <= ms[ms.length - 1].unlockAt) {
+      throw new Error("The expiry must come after the last milestone");
+    }
+    const unique = new Set(agreement.members).size;
+    if (agreement.threshold < 1 || agreement.threshold > unique) {
+      throw new Error(`The threshold must be between 1 and ${unique}, the number of distinct members`);
+    }
     const last = agreement.milestones[agreement.milestones.length - 1];
     if (last !== undefined && last.amount < MIN_LAST_MILESTONE) {
       throw new Error(
@@ -314,7 +342,7 @@ export class HitosContract {
   };
 
   private spendPart(a: AgreementUtxo, action: Action) {
-    const index = (a.version ?? 2) === 1 ? ACTION_V1[action] : ACTION[action];
+    const index = (a.version ?? 3) === 1 ? ACTION_V1[action] : ACTION[action];
     if (index === undefined) throw new Error(`${action} is not available on this agreement`);
     return spend.plutus({
       utxo: a.utxo,
@@ -381,6 +409,9 @@ export class HitosContract {
         output({
           address: this.keyAddress(a.agreement.executor),
           value: { lovelace: last ? this.lovelaceOf(a) : milestone.amount },
+          // Tagged with the thread-token name: the validator only counts a
+          // payout that names this agreement (harmless for older deployments).
+          datum: { type: "inline", data: a.tokenName },
           label: "tranche",
         }),
         last
@@ -439,6 +470,7 @@ export class HitosContract {
         output({
           address: this.keyAddress(a.agreement.funder),
           value: { lovelace: this.lovelaceOf(a) },
+          datum: { type: "inline", data: a.tokenName },
           label: "refund",
         }),
         ...signers.map((keyHash) => guard.pubKey({ keyHash })),
@@ -457,6 +489,13 @@ export class HitosContract {
       [
         this.spendPart(a, "Expire"),
         this.burnPart(a),
+        // Explicit, so the funds reach the funder whoever builds the transaction.
+        output({
+          address: this.keyAddress(a.agreement.funder),
+          value: { lovelace: this.lovelaceOf(a) },
+          datum: { type: "inline", data: a.tokenName },
+          label: "expired",
+        }),
         guard.pubKey({ keyHash: a.agreement.funder }),
         validity({ from: a.agreement.expireAt + 1 }),
       ],

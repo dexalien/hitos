@@ -69,7 +69,7 @@ await cosign.submit();
 
 The last milestone must be at least 2.5 ADA (`MIN_LAST_MILESTONE`): while it waits, the agreement output holds only that amount and has to cover the network's minimum for an output with a token and a datum. `open` checks it before touching the wallet.
 
-[`sdk-example.ts`](../off-chain/src/sdk-example.ts) runs this guide on preprod with real transactions: open in approval mode, approve, withdraw, a co-signed pause and a resume. Its transactions are recorded under `sdk` in [`preprod-v2.json`](../deployments/preprod-v2.json).
+[`sdk-example.ts`](../off-chain/src/sdk-example.ts) runs this guide on preprod with real transactions: open in approval mode, approve, withdraw, a co-signed pause and a refund of everything left. Its transactions are recorded under `sdk` in [`preprod-v3.json`](../deployments/preprod-v3.json).
 
 The exact signatures and return types are in [`hitos.ts`](../off-chain/src/hitos.ts); the web app's panel and the executor agent ([`agent.ts`](../off-chain/src/agent.ts)) are two complete integrations built on the same calls.
 

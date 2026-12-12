@@ -1,5 +1,6 @@
 import deployment from "../../../deployments/preprod.json";
 import deploymentV2 from "../../../deployments/preprod-v2.json";
+import deploymentV3 from "../../../deployments/preprod-v3.json";
 
 export const site = {
   name: "Hitos",
@@ -20,12 +21,16 @@ type Deployment = {
 
 /** The first deployment: agreements opened there keep working. */
 const v1 = deployment as Deployment;
-/** The current deployment, with approval mode: new agreements open here. */
+/** The second deployment, which added approval mode. */
 export const preprodV2 = deploymentV2 as Deployment;
+/** The current deployment (tagged payouts, whole-value refunds): new agreements open here. */
+export const preprodV3 = deploymentV3 as Deployment;
 /** Settings, agent and recorded transactions come from the first deployment; `hitos` is the current one. */
-export const preprod: Deployment = { ...v1, hitos: preprodV2.hitos ?? v1.hitos };
+export const preprod: Deployment = { ...v1, hitos: preprodV3.hitos ?? v1.hitos };
+export type Version = 1 | 2 | 3;
 /** Every Hitos deployment that can hold agreements, current first. */
-export const hitosDeployments: { version: 1 | 2; hitos: HitosDeployment }[] = [
+export const hitosDeployments: { version: Version; hitos: HitosDeployment }[] = [
+  ...(preprodV3.hitos ? [{ version: 3 as const, hitos: preprodV3.hitos }] : []),
   ...(preprodV2.hitos ? [{ version: 2 as const, hitos: preprodV2.hitos }] : []),
   ...(v1.hitos ? [{ version: 1 as const, hitos: v1.hitos }] : []),
 ];
@@ -35,7 +40,7 @@ export const agentKeys: string[] = (deployment as Deployment).agent ? [(deployme
 export const isDeployed = preprod.settings !== null && preprod.hitos !== null;
 
 /** Tested facts shown on the landing ribbon; kept in sync with `just test`. */
-export const facts = { onChainChecks: 43, e2eBranches: 9, actions: 7 };
+export const facts = { onChainChecks: 65, e2eBranches: 9, actions: 7 };
 
 export const explorer = {
   tx: (hash: string) => `${site.explorer}/transaction/${hash}`,

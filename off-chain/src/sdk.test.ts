@@ -51,3 +51,26 @@ describe("Opening", () => {
     ).rejects.toThrow(/at least 2.5 ADA/);
   });
 });
+
+describe("Opening checks", () => {
+  const k = "00".repeat(28);
+  const base = { funder: k, executor: k, members: [k], threshold: 1, expireAt: 10 };
+  const hitos = () => connectHitos({ provider: offline, wallet: {} as never });
+  it("refuses unordered dates and an unreachable threshold up front", async () => {
+    await expect(
+      hitos().open({ ...base, milestones: [{ amount: 3_000_000n, unlockAt: 5 }, { amount: 3_000_000n, unlockAt: 5 }] }),
+    ).rejects.toThrow(/must unlock after/);
+    await expect(
+      hitos().open({ ...base, threshold: 2, milestones: [{ amount: 3_000_000n, unlockAt: 5 }] }),
+    ).rejects.toThrow(/threshold/);
+  });
+});
+
+describe("Second deployment", () => {
+  it("rebuilds the approval-mode deployment's address from its compiled code", () => {
+    const hitos = connectHitos({ provider: offline, wallet: {} as never });
+    const v2 = hitos.deployments.find((d) => d.version === 2)!;
+    expect(v2.policyId).toBe("a7d595b48c7930d04b2d5659ddddf849eb7c65989c73c58f5d3f0e69");
+    expect(v2.address).toBe("addr_test1wznat9d533unp5zt94t9nhwalpy7klr9nzw883v0t5lsu6gvydm3q");
+  });
+});
