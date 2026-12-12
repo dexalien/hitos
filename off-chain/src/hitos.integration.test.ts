@@ -199,13 +199,15 @@ async function poll<T>(fn: () => Promise<T>, ok: (v: T) => boolean, tries = 60) 
     expect(await as(funder.wallet).findAgreement(b.tokenName)).toBeUndefined();
 
     // --- Agreement C: approval mode -----------------------------------------
+    // Both milestones already unlocked; dates must be strictly ascending.
+    const cStart = Date.now();
     const c = await as(funder.wallet).open({
       ...base,
       milestones: [
-        { amount: 5n * ADA, unlockAt: Date.now() - 60_000 },
-        { amount: 5n * ADA, unlockAt: Date.now() - 60_000 },
+        { amount: 5n * ADA, unlockAt: cStart - 60_000 },
+        { amount: 5n * ADA, unlockAt: cStart - 30_000 },
       ],
-      expireAt: Date.now() + 3_600_000,
+      expireAt: cStart + 3_600_000,
       requireApproval: true,
     });
     await send(c.built);
