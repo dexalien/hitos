@@ -72,6 +72,14 @@ export type AgreementUtxo = {
   version?: 1 | 2;
 };
 
+/**
+ * Smallest last milestone, in lovelace. While the agreement waits for its last
+ * milestone, the output holds only that amount, and it must cover the
+ * network's minimum for an output carrying the token and the datum (about
+ * 2.02 ADA today). Checked when opening, so the error shows up front.
+ */
+export const MIN_LAST_MILESTONE = 2_500_000n;
+
 /** Spend redeemer indexes, in the order of the on-chain `Action` type. */
 const ACTION = { Withdraw: 0, Approve: 1, Pause: 2, Resume: 3, Refund: 4, Expire: 5 } as const;
 export type Action = keyof typeof ACTION;
@@ -269,6 +277,12 @@ export class HitosContract {
   open = async (
     agreement: Omit<Agreement, "status">,
   ): Promise<{ built: BuiltTx; tokenName: string }> => {
+    const last = agreement.milestones[agreement.milestones.length - 1];
+    if (last !== undefined && last.amount < MIN_LAST_MILESTONE) {
+      throw new Error(
+        `The last milestone must be at least ${Number(MIN_LAST_MILESTONE) / 1e6} ADA: while it waits, the agreement has to hold the network's minimum for its output`,
+      );
+    }
     const { utxos } = await this.builder.readPayer(this.wallet);
     const seed = utxos[0];
     if (seed === undefined) throw new Error("No UTxOs found in wallet");

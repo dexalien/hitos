@@ -34,3 +34,20 @@ describe("Both deployments", () => {
     expect(v1.address).toBe("addr_test1wrppvaj3lf950lyf3x2tjjwnc4h5p0s9qc8ex9e5wkdev0scklgak");
   });
 });
+
+describe("Opening", () => {
+  it("refuses a last milestone below the output minimum, before touching the wallet", async () => {
+    const hitos = connectHitos({ provider: offline, wallet: {} as never });
+    const k = "00".repeat(28);
+    await expect(
+      hitos.open({
+        funder: k,
+        executor: k,
+        members: [k],
+        threshold: 1,
+        milestones: [{ amount: 2_000_000n, unlockAt: 1 }],
+        expireAt: 2,
+      }),
+    ).rejects.toThrow(/at least 2.5 ADA/);
+  });
+});

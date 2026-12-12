@@ -836,8 +836,8 @@ function OpenForm({
     );
     setThreshold(2);
     setMs([
-      { ada: "2", at: toLocal(Date.now() + 5 * 60_000) },
-      { ada: "2", at: toLocal(Date.now() + 10 * 60_000) },
+      { ada: "3", at: toLocal(Date.now() + 5 * 60_000) },
+      { ada: "3", at: toLocal(Date.now() + 10 * 60_000) },
     ]);
     setExpires(toLocal(Date.now() + 86_400_000));
   };
@@ -992,6 +992,9 @@ function OpenForm({
         <Plus className="size-4" aria-hidden />
         {t.panel.open.add}
       </Button>
+      {(Number(ms[ms.length - 1]?.ada) || 0) < 2.5 ? (
+        <p className="mt-3 border-l-2 border-pause pl-3 text-xs text-pause">{t.panel.open.minLast}</p>
+      ) : null}
       <label className="mt-4 block text-xs text-ink-soft">
         {t.panel.open.expires}
         <input
@@ -1007,7 +1010,7 @@ function OpenForm({
           .replace("{n}", String(ms.length))}
       </p>
       <div className="mt-4 flex gap-3">
-        <Button type="submit" variant="primary">
+        <Button type="submit" variant="primary" disabled={(Number(ms[ms.length - 1]?.ada) || 0) < 2.5}>
           {t.panel.open.submit}
         </Button>
         <Button variant="quiet" onClick={onCancel}>
