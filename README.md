@@ -81,7 +81,7 @@ Hitos is optimistic: money moves on its own by default, and a small committee ho
 | Pause | 2 of 3 members | while active | [paused by members 1 and 2](https://preprod.cardanoscan.io/transaction/027bc2c2053b7869efe36b65aa79dec6ed75bafc3cf17b9fb62f75ca821a9715) |
 | Resume | 2 of 3 members | while paused | [resumed by members 2 and 3](https://preprod.cardanoscan.io/transaction/78eb41f41384f4b2d935792a536b1441285fa466c4338476b303a709010d1575) |
 | Refund | 2 of 3 members | while paused | [a second agreement refunded to its funder, token burned](https://preprod.cardanoscan.io/transaction/c3f776f1afe3f7fc8875ba677c2cfb33939eb68e0eabe8acee08260a6e8b3f15) |
-| Expire | funder | after expiry | exercised in the devnet end-to-end test |
+| Expire | funder | after expiry | [a short agreement recovered by its funder after expiry, token burned](https://preprod.cardanoscan.io/transaction/f28dcf14b676ea497e3e39d9cd15624d2735f32f514977440bb04a210b434542) |
 
 ## How a payment moves
 

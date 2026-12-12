@@ -34,7 +34,9 @@
     "Committee pauses it, built in the app (2 of 3)": "dd3dc8e6937230bb9d8d6c997763b61b7d69e51a69dfac7cdd43426d51ad06f7",
     "Committee resumes it, built in the app (2 of 3)": "c127d3b80e049e0c8e5ae7baa5fdc9403bb2c0e9a998a4f961741ce42dc4af49",
     "Agent: collects milestone 1 after the resume": "d56d851e1acd24aa0d1e0308dedf59b524189946bdb77ba2a47b769bea256ffc",
-    "Agent: collects milestone 2 (closes)": "5dbdce36f0ce758c8ebbbbde6af4fced595eb16a537bbcbb52affa307b448c12"
+    "Agent: collects milestone 2 (closes)": "5dbdce36f0ce758c8ebbbbde6af4fced595eb16a537bbcbb52affa307b448c12",
+    "Funder: open a short agreement that will expire": "7594564cecf6ddedcf3fd9143e8e9017dd605ff79d835eec627f2455effd9700",
+    "Funder: expire it and recover the funds": "f28dcf14b676ea497e3e39d9cd15624d2735f32f514977440bb04a210b434542"
   },
   "demo": {
     "a": "82d10ff8152f14c3f5579b1f4a0f8af9d6c0ad90791cf3722d771948e9746269",
