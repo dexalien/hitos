@@ -97,7 +97,7 @@ const lovelaceOf = (a: AgreementUtxo) =>
   );
 
 export function Panel() {
-  const { t } = useT();
+  const { t, fmt } = useT();
   // Dates depend on the clock and time zone of the browser: render rows only there.
   const mounted = useMounted();
   const [now, setNow] = useState(() => Date.now());
@@ -324,6 +324,9 @@ export function Panel() {
     }));
   }, [live, agreements, now, fresh]);
 
+  /** Everything locked across the agreements on screen, for the figures strip. */
+  const lockedTotal = useMemo(() => rows.reduce((sum, r) => sum + r.lovelace, 0n), [rows]);
+
   /** With a wallet that can sign, agreements waiting on the viewer come first. */
   const groups = useMemo(() => {
     // Sample rows are example data: never label them as agreements on preprod.
@@ -354,19 +357,19 @@ export function Panel() {
     <main className="pb-21">
       <SiteNav />
       <div className="mx-auto max-w-6xl px-5">
-        <header className="flex flex-col gap-8 py-13 md:flex-row md:items-end md:justify-between">
+        <header className="flex flex-col gap-8 pt-13 pb-8 md:flex-row md:items-end md:justify-between">
           <div>
-            <p className="label text-ink-soft">
-              {live ? "preprod" : t.panel.sample}
+            <p className="label inline-flex items-center gap-2 text-ink-soft">
+              <span aria-hidden className={cn("size-1.5 rounded-full", live ? "animate-pulse bg-accent" : "bg-ink-soft")} />
+              {live ? "preprod · live" : t.panel.sample}
             </p>
-            <h1 className="display mt-3 text-[clamp(2.4rem,6vw,4.5rem)] text-ink">
+            <h1 className="display mt-3 text-[clamp(2.8rem,8vw,5.6rem)] text-ink">
               {t.panel.title}
             </h1>
           </div>
           <div data-tour="wallet" className="flex flex-wrap items-center gap-3">
             {me ? (
-              <span className="label inline-flex min-h-11 items-center gap-2 rounded-full border border-line px-4 text-ink-soft">
-                <span className="size-1.5 rounded-full bg-accent" />
+              <span className="label inline-flex min-h-11 items-center gap-2 border-l-2 border-accent pl-3 pr-1 text-ink-soft">
                 {t.panel.yourKey}{" "}
                 <span className="font-mono normal-case tracking-normal text-ink">
                   {short(me, 6, 4)}
@@ -403,8 +406,8 @@ export function Panel() {
                 </Button>
               ))
             ) : (
-              <span className="inline-flex items-center gap-2 text-sm text-ink-soft">
-                <Wallet className="size-4" aria-hidden />
+              <span className="inline-flex max-w-xs items-start gap-2 text-sm leading-relaxed text-ink-soft">
+                <Wallet className="mt-0.5 size-4 shrink-0" aria-hidden />
                 {t.panel.noWallet}
               </span>
             )}
@@ -416,9 +419,39 @@ export function Panel() {
           </div>
         </header>
 
+        {/* The state of what is on screen, in one ruled line of figures. */}
+        <dl className="grid grid-cols-2 border-y border-line sm:grid-cols-4">
+          {[
+            [t.panel.stats.agreements, mounted && !(live && agreements === null) ? String(rows.length) : "—"],
+            [t.panel.stats.locked, mounted && !(live && agreements === null) ? fmt.ada(lockedTotal) : "—"],
+            [t.panel.stats.brake, live && protocol ? (protocol.paused ? t.panel.stats.on : t.panel.stats.off) : "—"],
+            [t.panel.stats.network, "preprod"],
+          ].map(([k, v], i) => (
+            <div
+              key={k}
+              className={cn(
+                "py-4 pr-4",
+                i % 2 === 1 && "border-l border-line pl-4",
+                i === 2 && "border-t border-line sm:border-t-0 sm:border-l sm:pl-4",
+                i === 3 && "border-t border-line sm:border-t-0",
+              )}
+            >
+              <dt className="label text-ink-soft">{k}</dt>
+              <dd
+                className={cn(
+                  "mt-1.5 font-mono text-xl tabular-nums sm:text-2xl",
+                  i === 2 && live && protocol?.paused ? "text-pause" : "text-ink",
+                )}
+              >
+                {v}
+              </dd>
+            </div>
+          ))}
+        </dl>
+
         {/* Provider key: supplied by whoever runs the app, asked for only once a wallet is connected. */}
         {me && (!providerKey || editKey) ? (
-          <section data-tour="provider" className="grid gap-3 rounded-2xl border border-accent/40 bg-accent/5 p-5 md:grid-cols-[13rem_1fr] md:gap-8">
+          <section data-tour="provider" className="mt-6 grid gap-3 border-l-2 border-accent bg-accent/[0.04] py-5 pr-5 pl-4 md:grid-cols-[13rem_1fr] md:gap-8">
             <p className="label flex items-center gap-2 pt-3 text-accent">
               <KeyRound className="size-3.5" aria-hidden />
               {t.panel.provider}
@@ -448,7 +481,7 @@ export function Panel() {
             </div>
           </section>
         ) : me ? (
-          <p data-tour="provider" className="flex flex-wrap items-center gap-3 text-sm text-ink-soft">
+          <p data-tour="provider" className="mt-4 flex flex-wrap items-center gap-3 text-sm text-ink-soft">
             <KeyRound className="size-3.5" aria-hidden />
             {t.panel.providerSaved}
             <button type="button" onClick={() => setEditKey(true)} className="label min-h-11 px-2 text-ink-soft underline-offset-4 hover:text-ink hover:underline">
@@ -458,11 +491,11 @@ export function Panel() {
         ) : null}
         {!isDeployed ? <p className="mt-3 border-l-2 border-pause pl-3 text-sm text-ink-soft">{t.panel.notDeployed}</p> : null}
 
-        <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
+        <div className="mt-8 flex flex-wrap items-end gap-x-6 gap-y-3">
           {isDeployed ? (
             <div
               data-tour="view"
-              className="inline-flex rounded-full border border-line p-1"
+              className="inline-flex gap-1 sm:gap-4"
               role="tablist"
             >
               {(["live", "sample", "story"] as const).map((v) => (
@@ -473,18 +506,23 @@ export function Panel() {
                   aria-selected={view === v}
                   onClick={() => setView(v)}
                   className={cn(
-                    "label min-h-11 whitespace-nowrap rounded-full px-3 transition-colors duration-200 ease-soft sm:px-4",
-                    view === v
-                      ? "bg-ink text-canvas"
-                      : "text-ink-soft hover:text-ink",
+                    "label relative min-h-11 whitespace-nowrap px-2 transition-colors duration-200 ease-soft sm:px-1",
+                    view === v ? "text-ink" : "text-ink-soft hover:text-ink",
                   )}
                 >
                   {t.panel.view[v]}
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "absolute inset-x-2 bottom-0 h-0.5 origin-left bg-ink transition-transform duration-300 ease-soft sm:inset-x-1",
+                      view === v ? "scale-x-100" : "scale-x-0",
+                    )}
+                  />
                 </button>
               ))}
             </div>
           ) : null}
-          <p className="flex-1 text-sm text-ink-soft">
+          <p className="min-w-[14rem] flex-1 pb-2.5 text-sm text-ink-soft">
             {live
               ? t.panel.liveNote
               : view === "story"
@@ -586,17 +624,41 @@ export function Panel() {
         {view === "story" && mounted ? <Story now={now} /> : null}
 
         <div className={cn("mt-8", view === "story" && "hidden")}>
-          {mounted && live && agreements === null ? <p className="py-13 text-ink-soft">{t.panel.loading}</p> : null}
-          {mounted && rows.length === 0 && !(live && agreements === null) ? <p className="py-13 text-ink-soft">{t.panel.empty}</p> : null}
+          {mounted && live && agreements === null ? (
+            <div role="status" aria-label={t.panel.loading}>
+              <p className="label mb-4 text-ink-soft">{t.panel.loading}</p>
+              <ul className="border-b border-line">
+                {[0, 1, 2].map((k) => (
+                  <li key={k} className="border-t border-line py-10 pl-8">
+                    <div className="h-2.5 w-24 animate-pulse rounded-full bg-wash" />
+                    <div className="mt-6 h-11 w-52 animate-pulse rounded-lg bg-wash" />
+                    <div className="mt-9 flex items-center gap-3">
+                      <div className="size-7 animate-pulse rounded-full bg-wash" />
+                      <div className="h-px flex-1 border-t border-dashed border-line" />
+                      <div className="size-4 rounded-full border-2 border-line" />
+                      <div className="h-px flex-1 border-t border-dashed border-line" />
+                      <div className="size-4 rounded-full border-2 border-line" />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          {mounted && rows.length === 0 && !(live && agreements === null) ? (
+            <div className="border-y border-line py-21 text-center">
+              <p className="display text-[clamp(1.8rem,4vw,2.6rem)] text-ink-soft">{t.panel.empty}</p>
+            </div>
+          ) : null}
           {mounted
             ? groups.map((g) =>
                 g.rows.length > 0 ? (
-                  <section key={g.key} className="mb-10">
-                    <h2 className={cn("label mb-4 flex items-center gap-2", g.key === "mine" ? "text-accent" : "text-ink-soft")}>
-                      {g.key === "mine" ? <span className="size-1.5 rounded-full bg-accent" /> : null}
-                      {t.panel.groups[g.key]} · {g.rows.length}
+                  <section key={g.key} className="mb-13">
+                    <h2 className={cn("label mb-1 flex items-center gap-3", g.key === "mine" ? "text-accent" : "text-ink-soft")}>
+                      {g.key === "mine" ? <span aria-hidden className="size-1.5 rounded-full bg-accent" /> : null}
+                      {t.panel.groups[g.key]}
+                      <span className="font-mono text-ink">{String(g.rows.length).padStart(2, "0")}</span>
                     </h2>
-                    <ul className="space-y-4">
+                    <ul className="border-b border-line">
                       {g.rows.map((r) => (
                         <AgreementRow
                           key={r.key}
@@ -630,7 +692,7 @@ function BrakeBanner({ protocol }: { protocol: ProtocolState }) {
   const change = protocol.pending && protocol.pending.paused !== protocol.paused ? protocol.pending : null;
   if (!protocol.paused && !change) return null;
   return (
-    <div className="mt-5 rounded-2xl border border-pause/50 p-5 text-sm" role="status">
+    <div className="mt-6 border-l-2 border-pause bg-pause/[0.06] py-4 pr-5 pl-4 text-sm" role="status">
       {protocol.paused ? (
         <>
           <p className="label text-pause">{t.panel.brake.title}</p>

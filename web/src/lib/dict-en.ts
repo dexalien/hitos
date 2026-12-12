@@ -196,6 +196,7 @@ export const en = {
     leftMany: "{n} milestones left",
     pausedNote: "Paused by the committee: nothing can be withdrawn until it resumes.",
     demoChip: "Demo wallet",
+    stats: { agreements: "Agreements", locked: "Locked", brake: "Protocol brake", on: "On", off: "Off", network: "Network" },
     groups: { mine: "Your move", rest: "Other agreements", all: "Agreements on preprod", sample: "Sample agreements" },
     demoWallet: "Demo: one test wallet holds every role here, so a single person can sign them all. In a real agreement each role is a different person.",
     notDeployed: "The contract is not deployed on preprod yet, so only the sample is available.",
@@ -234,6 +235,7 @@ export const en = {
       waiting: "Waiting for approval: the funder or the committee approves this milestone before it can be withdrawn.",
       approved: "Approved: it pays out on its date.",
       byFunder: "As the funder, you can approve alone.",
+      short: "needs approval",
     },
     cosign: {
       title: "Committee signature",
