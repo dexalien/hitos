@@ -2,7 +2,9 @@
 
 **Paid by milestone. Paused by people.** Pagado por hitos. Frenado por personas.
 
-Pagos por hitos para trabajo humano o de agentes de IA en Cardano: los fondos se liberan según el calendario, y las personas pueden frenarlos cuando algo sale mal.
+Pagos por hitos para trabajo humano o automático en Cardano: los fondos se liberan según el calendario, y las personas pueden frenarlos cuando algo sale mal.
+
+**Optimista a propósito.** En los programas de grants chicos el cuello de botella es aprobar cada pago, no el fraude. Por eso los pagos salen solos, y el comité se ocupa de las excepciones.
 
 [English](pitch.md) · [Modelo de negocio](business-model.es.md) · [App en vivo](https://hitos-ten.vercel.app) · [README](../README.md)
 
@@ -36,16 +38,18 @@ Lucía coordina un programa de grants de 500.000 ₳ para 20 equipos.
 
 Después del vencimiento, el financista puede recuperar lo que quede. El freno general solo detiene los cobros: el reembolso y el vencimiento siempre funcionan, así que los fondos nunca quedan trabados.
 
-## Personas o agentes de IA
+En el roadmap: aprobación opcional por hito y un comité conjunto (un revisor por cada parte más uno neutral).
 
-Un agente de IA puede cobrar. No puede romper las reglas.
+## Personas o ejecutores automáticos
+
+Cualquier ejecutor queda dentro del contrato. Un script, un bot o un agente de IA quedan limitados igual.
 
 - **El acuerdo es la política.** Cuánto, cuándo y a quién queda fijado on-chain.
-- **El agente trabaja solo.** Cobra cada hito en el momento en que vence.
-- **El contrato dice que no.** Cuando el comité pausa, el agente lo intenta igual y el validador lo rechaza.
-- **Las personas supervisan.** El comité reanuda, y el agente cobra el resto.
+- **El ejecutor trabaja solo.** Cobra cada hito en el momento en que vence.
+- **El contrato dice que no.** Cuando el comité pausa, el ejecutor lo intenta igual y el validador lo rechaza.
+- **Las personas supervisan.** El comité reanuda, y el ejecutor cobra el resto.
 
-El freno no depende de que el agente se porte bien. Hay una corrida real en preprod, con un acuerdo del agente todavía abierto y pausado: se puede repetir en la [app](https://hitos-ten.vercel.app/app) con **▶ Story**.
+El freno no depende de que el ejecutor se porte bien. Hay una corrida real en preprod, con un acuerdo del agente todavía abierto y pausado: se puede repetir en la [app](https://hitos-ten.vercel.app/app) con **▶ Story**.
 
 ## Por qué confiar
 
@@ -56,27 +60,29 @@ El freno no depende de que el agente se porte bien. Hay una corrida real en prep
 
 ## Tamaño del mercado
 
+Los tres miden valor pagado por hitos en Cardano, no nuestros ingresos.
+
 | | | |
 |---|---|---|
-| TAM | USD 4.800 M | Servicios de escrow digital en el mundo: dinero retenido hasta que se entrega el trabajo. Alcanzable cuando lleguen stablecoins y un marco legal. |
-| SAM | 457 M ₳ (≈ USD 59 M) | Aprobados por la tesorería de Cardano desde feb. 2026, más programas de grants y DAOs que ya pagan en tramos. |
-| SOM | 31,6 M ₳ a través de Hitos en el año 3 | Cerca del 7 % del flujo actual de la tesorería: 15 M ₳ de programas y el 5 % de los vendors. Es la base de los USD 118.000 de ingresos del año 3. |
+| TAM | 457 M ₳ (≈ USD 59 M) | Retiros aprobados por la tesorería de Cardano desde feb. 2026, todos por hitos, más los programas de grants y DAOs que financia. Otras cadenas son potencial extra y no se cuentan. |
+| SAM | 331,5 M ₳ | Pedidos por 69 propuestas de vendors en el presupuesto 2026 de Intersect, pagados por hitos, más los programas de la comunidad que lo reparten en grants chicos. |
+| SOM | 31,6 M ₳ a través de Hitos en el año 3 | 15 M ₳ de 25 programas y el 5 % del flujo de vendors, cerca del 7 % del TAM. Son 750 acuerdos y los USD 97.500 de ingresos del año 3. |
 
-El TAM es ingreso; el SAM y el SOM son valor pagado por hitos. 1 ₳ ≈ USD 0,13.
+1 ₳ ≈ USD 0,13.
 
 ## Usuarios y casos de uso
 
 Un contrato, tres roles:
 
 - **Financista · paga.** Bloquea el presupuesto una vez y recupera lo que no se ganó.
-- **Ejecutor · cobra.** Un equipo, un freelancer o un agente de IA. Cobra cada hito en su fecha.
+- **Ejecutor · cobra.** Un equipo, un freelancer o un agente automático. Cobra cada hito en su fecha.
 - **Comité · protege.** Tres revisores; dos pueden pausar, reanudar o reembolsar.
 
 | Cliente | Caso de uso | Cuándo |
 |---|---|---|
 | Programas de grants y fondos del ecosistema | 20 grants con 3 hitos cada uno. Si un equipo se frena, se pausa y el saldo vuelve al programa. | Ahora |
 | DAOs que contratan proveedores | Un estudio de desarrollo cobra en 4 hitos, con miembros de la DAO como comité. | Ahora |
-| Plataformas que contratan agentes de IA | Un agente cobra por entrega semanal. Las personas pueden frenarlo, y el contrato lo hace cumplir. | Ahora, nuestro diferencial |
+| Plataformas que pagan a agentes automáticos | Un agente cobra por entrega semanal. Las personas pueden frenarlo, y el contrato lo hace cumplir. | Ahora |
 | Vendors de la tesorería, después empresas | Acuerdos autoservicio para retiros chicos; más adelante rieles fiat para freelancers y agencias. | Siguiente, después roadmap |
 
 ## Alternativas
@@ -92,34 +98,36 @@ Un contrato, tres roles:
 
 ## Modelo de negocio
 
-Contrato open source, servicios pagos alrededor. Detalle en el [modelo de negocio](business-model.es.md).
+Contrato open source, servicios pagos alrededor. Cobramos por las personas y la operación, no por el código. Detalle en el [modelo de negocio](business-model.es.md).
 
 | Servicio | Precio | Qué es |
 |---|---|---|
-| Comité como servicio | USD 50 por acuerdo | Revisores verificados, más el 2 % del monto en disputa cuando resuelven una |
+| Comité como servicio | USD 50 por acuerdo | Revisores verificados que firman pausa, reanudación y reembolso, más USD 150 fijos por cada disputa que resuelven, sin importar el monto. Se les paga por su tiempo, nunca por el resultado |
 | Dashboard y soporte | USD 200 por mes | Para quien maneja muchos acuerdos: DAOs, programas de grants, plataformas de agentes |
-| Próximo paso: fee on-chain | 0,5 % por acuerdo, en ADA | Exigido por el contrato. Requiere un validador nuevo, por eso llega después del hackathon |
+| Autoservicio | USD 0 | El contrato es open source: cualquiera lo usa con su propio comité |
 
-Los precios de los servicios se fijan en USD y se cobran en ADA o stablecoins. Son hipótesis, a validar con un piloto.
+Los precios de los servicios se fijan en USD y se cobran en ADA o stablecoins. Son hipótesis, a validar con un piloto. Un fee on-chain queda como posible opción futura y no está en estos números.
 
 ## Camino a la rentabilidad (ilustrativo)
+
+Cubre los costos de operación desde el año 1, solo con servicios. No cuenta el tiempo de los fundadores.
 
 | Año | Resultado | Cómo |
 |---|---|---|
 | 1 · Servicios | +USD 18.500 | USD 19.500 de ingresos (150 acuerdos × 50 + 5 planes × 200 × 12) menos USD 1.000 de costos de operación |
-| 2 · Entra el fee on-chain | +USD 55.000 | USD 65.000 de ingresos: 15 planes, 450 acuerdos y 0,5 % sobre 10 M ₳ bloqueados. USD 10.000 de costos |
-| 3 · Vendors de la tesorería | +USD 88.000 | USD 118.000 de ingresos: 750 acuerdos, 25 planes y 0,5 % sobre 15 M ₳ de programas más el 5 % de los 331,5 M ₳ del presupuesto de la tesorería. USD 30.000 de costos |
+| 2 · Más programas | +USD 48.500 | USD 58.500 de ingresos (450 acuerdos × 50 + 15 planes × 200 × 12) menos USD 10.000 de costos |
+| 3 · Vendors de la tesorería | +USD 67.500 | USD 97.500 de ingresos (750 acuerdos, incluidos vendors de la tesorería, × 50 + 25 planes × 200 × 12) menos USD 30.000 de costos |
 
-Punto de equilibrio: un plan de dashboard o 20 acuerdos cubren hosting y datos de la cadena. Un solo contrato sirve a todos los acuerdos, así que cada uno nuevo cuesta solo su transacción: unos 0,39 ₳ (≈ USD 0,05), medido en preprod.
+Punto de equilibrio: un plan de dashboard o 20 acuerdos cubren hosting y datos de la cadena. Un solo contrato sirve a todos los acuerdos, así que cada uno nuevo cuesta solo su transacción: unos 0,39 ₳ (≈ USD 0,05), medido en preprod. No se cuentan los fees de disputa.
 
 ## Camino a mainnet
 
 | Ahora | Siguiente | Después | Más adelante |
 |---|---|---|---|
-| Funcionando en preprod: contrato, app, co-firma del comité y agente de IA como ejecutor | Auditoría: revisión externa del validador antes de fondos reales | Piloto pago: un programa de grants en mainnet y un validador con fee on-chain | Infraestructura: stablecoins, wrapper legal para empresas y SDK para plataformas |
+| Funcionando en preprod: contrato, app, co-firma del comité y un ejecutor automático | Auditoría: revisión externa del validador antes de fondos reales | Piloto pago: un programa de grants en mainnet, con modo de aprobación por hito opcional y comité conjunto | Infraestructura: stablecoins, wrapper legal para empresas y SDK para plataformas |
 
 **Nuestro pedido:** apoyo para llegar a mainnet, que financie la auditoría y un lanzamiento con montos chicos, y un programa de grants para un piloto pago.
 
 ## Fuentes
 
-CryptoSlate, 16 de octubre de 2026 (30 retiros de la tesorería, 457,4 M ₳) · projectcatalyst.io, piloto 2026 de Catalyst (más de 2.000 propuestas; pago 40/40/20) · Research and Markets, Digital Escrow Services Market Report 2026 · SundaeSwap treasury-contracts (`vendor.ak`) · arbitrum.foundation/grants (Questbook) · sablier.com.
+CryptoSlate, 16 de octubre de 2026 (30 retiros de la tesorería, 457,4 M ₳) · projectcatalyst.io, piloto 2026 de Catalyst (más de 2.000 propuestas; pago 40/40/20) · Cardano Foundation, publicación sobre su voto en el presupuesto 2026 de Intersect (69 propuestas, 331,5 M ₳) · SundaeSwap treasury-contracts (`vendor.ak`) · arbitrum.foundation/grants (Questbook) · sablier.com.

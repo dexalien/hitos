@@ -2,7 +2,9 @@
 
 **Paid by milestone. Paused by people.**
 
-Milestone payments for human or AI-agent work on Cardano: funds release on schedule, and people can stop them when something goes wrong.
+Milestone payments for human or automated work on Cardano: funds release on schedule, and people can stop them when something goes wrong.
+
+**Optimistic on purpose.** In small grant programs the bottleneck is approving every payment, not fraud. So payments flow by default, and the committee handles the exceptions.
 
 [Español](pitch.es.md) · [Business model](business-model.md) · [Live app](https://hitos-ten.vercel.app) · [README](../README.md)
 
@@ -36,16 +38,18 @@ Lucía runs a 500,000 ADA grant program for 20 teams.
 
 After the expiry date, the funder can reclaim whatever is left. The global brake only stops claims: refunds and expiry always work, so funds are never trapped.
 
-## Humans or AI agents
+On the roadmap: optional approval per milestone, and a joint committee (one reviewer per party plus a neutral one).
 
-An AI agent can get paid. It cannot break the rules.
+## People or automated executors
+
+Any executor stays inside the contract. A script, a bot or an AI agent is bounded the same way.
 
 - **The agreement is the policy.** How much, when and to whom are fixed on chain.
-- **The agent works alone.** It claims each milestone the moment it is due.
-- **The contract says no.** When the committee pauses, the agent tries anyway and the validator rejects it.
-- **People supervise.** The committee resumes, and the agent collects the rest.
+- **The executor works alone.** It claims each milestone the moment it is due.
+- **The contract says no.** When the committee pauses, the executor tries anyway and the validator rejects it.
+- **People supervise.** The committee resumes, and the executor collects the rest.
 
-The brake does not rely on the agent behaving. A real run is on preprod, with an agent agreement still open and paused: replay it in the [app](https://hitos-ten.vercel.app/app) with **▶ Story**.
+The brake does not rely on the executor behaving. A real run is on preprod, with an agent agreement still open and paused: replay it in the [app](https://hitos-ten.vercel.app/app) with **▶ Story**.
 
 ## Why trust it
 
@@ -56,27 +60,29 @@ The brake does not rely on the agent behaving. A real run is on preprod, with an
 
 ## Market size
 
+All three measure value paid by milestone on Cardano, not our revenue.
+
 | | | |
 |---|---|---|
-| TAM | USD 4.8B | Digital escrow services worldwide: money held until work is delivered. Reachable as stablecoins and a legal wrapper arrive. |
-| SAM | 457M ADA (≈ USD 59M) | Approved from Cardano's treasury since Feb 2026, plus grant programs and DAOs that already pay in tranches. |
-| SOM | 31.6M ADA through Hitos by year 3 | About 7% of today's treasury flow: 15M ADA from programs and 5% of treasury vendors. That is the USD 118,000 revenue in year 3. |
+| TAM | 457M ADA (≈ USD 59M) | Withdrawals approved by Cardano's treasury since Feb 2026, all paid by milestone, plus the grant programs and DAOs it funds. Other chains are upside and are not counted. |
+| SAM | 331.5M ADA | Requested by 69 vendor proposals in Intersect's 2026 budget, paid by milestone, plus the community programs that split it into small grants. |
+| SOM | 31.6M ADA through Hitos by year 3 | 15M ADA from 25 programs plus 5% of the vendor flow, about 7% of the TAM. That is 750 agreements and the USD 97,500 revenue in year 3. |
 
-TAM is revenue; SAM and SOM are value paid through milestones. 1 ADA ≈ USD 0.13.
+1 ADA ≈ USD 0.13.
 
 ## Users and use cases
 
 One contract, three roles:
 
 - **Funder · pays.** Locks the budget once, and gets back what is not earned.
-- **Executor · gets paid.** A team, a freelancer or an AI agent. Claims each milestone on its date.
+- **Executor · gets paid.** A team, a freelancer or an automated agent. Claims each milestone on its date.
 - **Committee · protects.** Three reviewers. Two of them can pause, resume or refund.
 
 | Customer | Use case | When |
 |---|---|---|
 | Grant programs and ecosystem funds | 20 grants with 3 milestones each. A stalled team is paused and the rest returns to the program. | Now |
 | DAOs hiring contractors | A dev shop paid in 4 milestones, with DAO members as the committee. | Now |
-| Platforms that hire AI agents | An agent paid per weekly deliverable. People can stop it, and the contract enforces it. | Now, our edge |
+| Platforms that pay automated agents | An agent paid per weekly deliverable. People can stop it, and the contract enforces it. | Now |
 | Treasury vendors, then companies | Self-serve agreements for smaller withdrawals; later fiat rails for freelancers and agencies. | Next, then roadmap |
 
 ## Alternatives
@@ -92,34 +98,36 @@ One contract, three roles:
 
 ## Business model
 
-Open-source contract, paid services around it. Details in the [business model](business-model.md).
+Open-source contract, paid services around it. We charge for people and operations, not for the code. Details in the [business model](business-model.md).
 
 | Service | Price | What it is |
 |---|---|---|
-| Committee as a service | USD 50 per agreement | Vetted reviewers, plus 2% of the amount at stake in each dispute they resolve |
+| Committee as a service | USD 50 per agreement | Vetted reviewers who sign pause, resume and refund, plus a flat USD 150 per dispute they resolve, whatever the amount. A flat dispute fee pays the reviewers for their time, never for the outcome |
 | Dashboard and support | USD 200 per month | For anyone running many agreements: DAOs, grant programs, agent platforms |
-| Next: on-chain fee | 0.5% per agreement, in ADA | Enforced by the contract. Needs a new validator, so it comes after the hackathon |
+| Self-serve | USD 0 | The contract is open source: anyone can use it with their own committee |
 
-Service prices are set in USD and paid in ADA or stablecoins. Hypotheses, to be validated with a pilot.
+Service prices are set in USD and paid in ADA or stablecoins. Hypotheses, to be validated with a pilot. An on-chain fee is a possible future option and is not in these numbers.
 
 ## Path to profitability (illustrative)
+
+Running costs covered from year one, with services alone. Founders' time is not counted.
 
 | Year | Result | How |
 |---|---|---|
 | 1 · Services | +USD 18,500 | USD 19,500 in revenue (150 agreements × 50 + 5 plans × 200 × 12) minus USD 1,000 in running costs |
-| 2 · On-chain fee live | +USD 55,000 | USD 65,000 in revenue: 15 plans, 450 agreements, and 0.5% on 10M ADA locked. USD 10,000 in costs |
-| 3 · Treasury vendors | +USD 88,000 | USD 118,000 in revenue: 750 agreements, 25 plans, and 0.5% on 15M ADA from programs plus 5% of the 331.5M ADA treasury budget. USD 30,000 in costs |
+| 2 · More programs | +USD 48,500 | USD 58,500 in revenue (450 agreements × 50 + 15 plans × 200 × 12) minus USD 10,000 in costs |
+| 3 · Treasury vendors | +USD 67,500 | USD 97,500 in revenue (750 agreements, including treasury vendors, × 50 + 25 plans × 200 × 12) minus USD 30,000 in costs |
 
-Break-even: one dashboard plan or 20 agreements cover hosting and chain data. One contract serves every agreement, so each new one costs only its transaction: about 0.39 ADA (≈ USD 0.05), measured on preprod.
+Break-even: one dashboard plan or 20 agreements cover hosting and chain data. One contract serves every agreement, so each new one costs only its transaction: about 0.39 ADA (≈ USD 0.05), measured on preprod. Dispute fees are not counted.
 
 ## Road to mainnet
 
 | Now | Next | Then | Later |
 |---|---|---|---|
-| Working on preprod: contract, app, committee co-signing and the AI-agent executor | Audit: external review of the validator before real funds | Paying pilot: one grant program on mainnet, and a validator with the on-chain fee | Infrastructure: stablecoins, a legal wrapper for companies, and an SDK for platforms |
+| Working on preprod: contract, app, committee co-signing and an automated executor | Audit: external review of the validator before real funds | Paying pilot: one grant program on mainnet, with an optional approval mode and a joint committee | Infrastructure: stablecoins, a legal wrapper for companies, and an SDK for platforms |
 
 **Our ask:** support to ship on mainnet, funding the audit and a guarded launch, and one grant program for a paid pilot.
 
 ## Sources
 
-CryptoSlate, 16 Oct 2026 (30 enacted treasury withdrawals, 457.4M ADA) · projectcatalyst.io, Catalyst Pilot 2026 (2,000+ proposals; 40/40/20 payout) · Research and Markets, Digital Escrow Services Market Report 2026 · SundaeSwap treasury-contracts (`vendor.ak`) · arbitrum.foundation/grants (Questbook) · sablier.com.
+CryptoSlate, 16 Oct 2026 (30 enacted treasury withdrawals, 457.4M ADA) · projectcatalyst.io, Catalyst Pilot 2026 (2,000+ proposals; 40/40/20 payout) · Cardano Foundation, post on its vote in the Intersect 2026 budget process (69 proposals, 331.5M ADA) · SundaeSwap treasury-contracts (`vendor.ak`) · arbitrum.foundation/grants (Questbook) · sablier.com.

@@ -139,7 +139,7 @@ What each power can and cannot do, and the limits we know of, with how each one 
 | Power or limit | What it means | How it is handled |
 |---|---|---|
 | The committee can refund what is left | two members can send every tranche not yet withdrawn back to the funder, even if the executor has delivered work whose date has not come | what was withdrawn stays withdrawn, and the committee is written into the agreement when it opens, so the executor sees who holds the brake before doing any work; a [joint committee](#what-comes-next) with one member per side and a neutral one is next |
-| The protocol brake | whoever holds the Settings key can stop withdrawals in every agreement at once | it only holds withdrawals: it never moves funds, and refunds and expiry keep working (tested). On preprod it is a test key; on mainnet it moves to a hardware wallet ([Road to mainnet](#road-to-mainnet)) |
+| The protocol brake | whoever holds the Settings key can stop withdrawals in every agreement at once | it only holds withdrawals: it never moves funds, and refunds and expiry keep working (tested). On preprod it is a test key. Settings accepts a script credential as well as a key, so on mainnet the brake moves to a 2-of-3 multisig ([Road to mainnet](#road-to-mainnet)) |
 | A pause stops the whole agreement | the committee cannot pause one milestone and let the others through | a deliberate simplification for a small validator; a per-milestone pause is in [What comes next](#what-comes-next) |
 | Payments in ADA only | a long agreement carries the ADA price risk | native-token and stablecoin milestones are next |
 | No audit yet | the validator has 30 tests of its own and an end-to-end devnet run of every branch, but no external review | the audit comes before any mainnet funds |
@@ -290,6 +290,7 @@ To deploy your own instance, set `MNEMONIC` (a funded preprod test wallet) and `
 | Delivery checks for agents | let an oracle or a reviewer's signature gate a tranche, for agents paid per job |
 | Approval mode | an optional per-milestone sign-off, for programs that want to approve each tranche before it unlocks; optimistic stays the default |
 | Per-milestone pause | pause one disputed milestone and let the others through |
+| SDK for platforms | publish the MeshJS builders and the agreements panel as an npm package, so DAO and payment platforms can embed Hitos without building it from scratch |
 | Joint committee | one member chosen by each side plus a neutral one, so neither the funder nor the executor controls the outcome |
 
 ## Road to mainnet
@@ -299,7 +300,7 @@ The protocol runs on preprod today, and it moves to mainnet only after an indepe
 | Stage | What happens | Done when |
 |---|---|---|
 | 1 · Audit | An independent audit of `hitos.ak`, starting from the [specification](spec/hitos.md), the guardrails table and the 30 validator tests | the findings are fixed and the report is published in the repository |
-| 2 · Guarded launch | Settings and Hitos on mainnet, with the protocol brake key on a hardware wallet instead of a test mnemonic, and small agreements only | the brake key is offline and every launch transaction is listed here, as preprod is today |
+| 2 · Guarded launch | Settings and Hitos on mainnet, with the protocol brake held by a 2-of-3 multisig instead of a test key, and small agreements only | no single key can pull the brake and every launch transaction is listed here, as preprod is today |
 | 3 · First users | Grant programs and DAO treasuries that pay builders in milestones, and teams that pay agents per job | real agreements open, with their history readable in the app |
 | 4 · Scale | Stablecoin milestones, an indexer for agreements and a committee service for parties without their own | the items in [What comes next](#what-comes-next) are shipped |
 | 5 · Contribute back | Propose Hitos to ContractsLibrary as a building block for milestone payments: specification, Aiken validator, MeshJS builders and tests, in the library's layout | a pull request is open in the ContractsLibrary repository |
