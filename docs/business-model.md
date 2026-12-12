@@ -83,7 +83,7 @@ Services are priced in USD and paid in ADA or stablecoins: costs are in dollars,
 |---|---|
 | Works today | Contract on preprod: every action has run on chain, from scripts and from the app with a browser wallet, including a [pause co-signed by two people](https://preprod.cardanoscan.io/transaction/9e2b59fa4af1240b9aa020c89bf308890afab37aab19cda21a765f6145f1ef19). Every transaction is in the [README](../README.md#the-record-on-chain). |
 | Official tools | Born from cardano-init; the 2-of-3 committee uses `members_signed` and the global brake uses ContractsLibrary's Settings. |
-| Verifiable security | 30 on-chain tests of our own and an end-to-end run of all 8 branches on a devnet; every known attack has a defense and a test. |
+| Verifiable security | 43 on-chain tests of our own and an end-to-end run of all 8 branches on a devnet; every known attack has a defense and a test. |
 | Near-zero marginal cost | One contract serves 10 or 10,000 agreements: each new agreement costs only its transaction. |
 
 ## 5 · Path to profitability (H)

@@ -60,8 +60,8 @@ export function initialProviderKey(): string {
 
 /** Reads the script address through this site's /api/agreements: no key needed, read-only. */
 const publicReader = {
-  fetchAddressUTxOs: async () => {
-    const res = await fetch("/api/agreements", { cache: "no-store" });
+  fetchAddressUTxOs: async (address: string) => {
+    const res = await fetch(`/api/agreements?address=${encodeURIComponent(address)}`, { cache: "no-store" });
     const body = await res.json();
     if (!res.ok) throw new Error(body.error ?? "Could not read preprod");
     return body;
@@ -132,6 +132,24 @@ export function sampleAgreements(now: number): { tokenName: string; agreement: A
         ],
         expireAt: now + 45 * day,
         status: "Paused",
+      },
+    },
+    {
+      tokenName: "4e7a2c91d3b05f68a1c4e9b27d0f3a85c6e1b49d72a0f5c38e6b1d94a27c05fe",
+      lovelace: 24_000_000n,
+      agreement: {
+        funder: h("f2"),
+        executor: h("e2"),
+        members: [h("c1"), h("c2"), h("c3")],
+        threshold: 2,
+        milestones: [
+          { amount: 8_000_000n, unlockAt: now - day / 2 },
+          { amount: 16_000_000n, unlockAt: now + 14 * day },
+        ],
+        expireAt: now + 40 * day,
+        status: "Active",
+        requireApproval: true,
+        nextApproved: false,
       },
     },
   ];

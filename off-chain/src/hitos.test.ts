@@ -19,6 +19,8 @@ const agreement: Agreement = {
   ],
   expireAt: 10_000,
   status: "Paused",
+  requireApproval: true,
+  nextApproved: false,
 };
 
 describe("Hitos off-chain", () => {

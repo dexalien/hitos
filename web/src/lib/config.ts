@@ -1,4 +1,5 @@
 import deployment from "../../../deployments/preprod.json";
+import deploymentV2 from "../../../deployments/preprod-v2.json";
 
 export const site = {
   name: "Hitos",
@@ -17,14 +18,24 @@ type Deployment = {
   agent?: { address: string; keyHash: string };
 };
 
-export const preprod = deployment as Deployment;
+/** The first deployment: agreements opened there keep working. */
+const v1 = deployment as Deployment;
+/** The current deployment, with approval mode: new agreements open here. */
+export const preprodV2 = deploymentV2 as Deployment;
+/** Settings, agent and recorded transactions come from the first deployment; `hitos` is the current one. */
+export const preprod: Deployment = { ...v1, hitos: preprodV2.hitos ?? v1.hitos };
+/** Every Hitos deployment that can hold agreements, current first. */
+export const hitosDeployments: { version: 1 | 2; hitos: HitosDeployment }[] = [
+  ...(preprodV2.hitos ? [{ version: 2 as const, hitos: preprodV2.hitos }] : []),
+  ...(v1.hitos ? [{ version: 1 as const, hitos: v1.hitos }] : []),
+];
 /** Key hashes of known executor agents (see off-chain/src/agent.ts). */
 export const agentKeys: string[] = (deployment as Deployment).agent ? [(deployment as Deployment).agent!.keyHash] : [];
 
 export const isDeployed = preprod.settings !== null && preprod.hitos !== null;
 
 /** Tested facts shown on the landing ribbon; kept in sync with `just test`. */
-export const facts = { onChainChecks: 30, e2eBranches: 8, actions: 6 };
+export const facts = { onChainChecks: 43, e2eBranches: 8, actions: 7 };
 
 export const explorer = {
   tx: (hash: string) => `${site.explorer}/transaction/${hash}`,

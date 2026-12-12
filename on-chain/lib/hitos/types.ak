@@ -24,11 +24,17 @@ pub type HitosDatum {
   milestones: List<Milestone>,
   expire_at: Int,
   status: Status,
+  /// Approval mode, fixed at open: when true, each milestone must be approved
+  /// (by the committee or the funder) before the executor can withdraw it.
+  require_approval: Bool,
+  /// Whether the next milestone has been approved. Reset after each withdrawal.
+  next_approved: Bool,
 }
 
 /// Spend redeemer.
 pub type Action {
   Withdraw
+  Approve
   Pause
   Resume
   Refund

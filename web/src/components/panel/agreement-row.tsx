@@ -3,11 +3,14 @@
 import { ArrowUpRight, Bot, ChevronDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { Agreement } from "@/lib/chain";
-import { agentKeys, demoKeys, explorer, preprod } from "@/lib/config";
+import { agentKeys, demoKeys, explorer, hitosDeployments } from "@/lib/config";
 import { useT } from "@/lib/i18n";
 import { cn, short } from "@/lib/utils";
 
-export type RowAction = "withdraw" | "pause" | "resume" | "refund" | "expire";
+export type RowAction = "withdraw" | "approve" | "pause" | "resume" | "refund" | "expire";
+
+/** Approval mode is on and the next milestone has not been approved yet. */
+export const awaitingApproval = (a: Agreement) => Boolean(a.requireApproval) && !a.nextApproved;
 
 /** Time left as a short label: "45 s", "4 min 10 s", "3 h", "2 d". */
 function left(ms: number) {
@@ -28,7 +31,8 @@ export function actionsFor(a: Agreement, me: string | null, now: number, protoco
   if (!me) return [];
   const out: RowAction[] = [];
   const next = a.milestones[0];
-  if (me === a.executor && a.status === "Active" && next && next.unlockAt <= now && !protocolPaused) out.push("withdraw");
+  if (me === a.executor && a.status === "Active" && next && next.unlockAt <= now && !protocolPaused && !awaitingApproval(a)) out.push("withdraw");
+  if (next && a.status === "Active" && awaitingApproval(a) && (me === a.funder || a.members.includes(me))) out.push("approve");
   if (a.members.includes(me)) out.push(...(a.status === "Active" ? (["pause"] as const) : (["resume", "refund"] as const)));
   if (me === a.funder && a.expireAt < now) out.push("expire");
   return out;
@@ -46,6 +50,7 @@ export function AgreementRow({
   busy,
   live,
   protocolPaused = false,
+  version = 2,
 }: {
   tokenName: string;
   agreement: Agreement;
@@ -60,6 +65,8 @@ export function AgreementRow({
   fresh?: boolean;
   /** The global Settings brake is on: nobody can withdraw. */
   protocolPaused?: boolean;
+  /** Which deployment holds it: 1 is the first, 2 the current (approval mode). */
+  version?: 1 | 2;
 }) {
   const { t, fmt } = useT();
   const paused = a.status === "Paused";
@@ -83,7 +90,9 @@ export function AgreementRow({
   // so nobody reads the card as collectable.
   const heldByBrake = protocolPaused && !paused && next !== undefined && next.unlockAt <= now;
   const waitingToWithdraw = Boolean(onAction) && me === a.executor && a.status === "Active" && next && next.unlockAt > now;
-  const unit = preprod.hitos ? preprod.hitos.policyId + tokenName : null;
+  const policy = hitosDeployments.find((d) => d.version === version)?.hitos.policyId ?? null;
+  const unit = policy ? policy + tokenName : null;
+  const needsApproval = awaitingApproval(a) && next !== undefined && !paused;
 
   const who = (key: string) => (
     <span className={cn("font-mono text-xs", key === me ? "text-accent" : "text-ink-soft")}>
@@ -93,8 +102,8 @@ export function AgreementRow({
   );
 
   const [details, setDetails] = useState(false);
-  const primary = actions.filter((x) => x === "withdraw" || x === "resume");
-  const secondary = actions.filter((x) => x !== "withdraw" && x !== "resume");
+  const primary = actions.filter((x) => x === "withdraw" || x === "resume" || x === "approve");
+  const secondary = actions.filter((x) => x !== "withdraw" && x !== "resume" && x !== "approve");
   const nextAmount = next ? fmt.ada(next.amount) : "";
 
   return (
@@ -126,6 +135,9 @@ export function AgreementRow({
               <span title={t.panel.demoWallet} className="label cursor-help rounded-full border border-dashed border-line px-2.5 py-1 text-ink-soft">
                 {t.panel.demoChip}
               </span>
+            ) : null}
+            {a.requireApproval ? (
+              <span className="label rounded-full border border-accent/50 px-2.5 py-1 text-accent">{t.panel.approval.chip}</span>
             ) : null}
             {roles.length > 0 ? (
               <span className="label rounded-full border border-line px-2.5 py-1 text-ink-soft">
@@ -212,12 +224,19 @@ export function AgreementRow({
               <span className="mt-1 block text-accent">{t.panel.unlocksIn.replace("{t}", left(next.unlockAt - now))}</span>
             </p>
           ) : null}
-          {!waitingToWithdraw && primary.length === 0 && next && !paused && next.unlockAt <= now && !heldByBrake && me !== a.executor ? (
+          {!waitingToWithdraw && primary.length === 0 && next && !paused && next.unlockAt <= now && !heldByBrake && !needsApproval && me !== a.executor ? (
             <p className="text-sm text-ink-soft">
               {t.panel.dueNow}
               <span className="mt-1 block text-accent">{t.panel.dueNowNote.replace("{ada}", nextAmount)}</span>
             </p>
           ) : null}
+          {needsApproval ? (
+            <p className="border-l-2 border-accent pl-3 text-sm text-ink-soft">
+              {t.panel.approval.waiting}
+              {me === a.funder ? <span className="mt-1 block text-accent">{t.panel.approval.byFunder}</span> : null}
+            </p>
+          ) : null}
+          {a.requireApproval && a.nextApproved && !paused ? <p className="text-sm text-accent">{t.panel.approval.approved}</p> : null}
           {paused && primary.length === 0 ? <p className="text-sm text-pause">{t.panel.pausedNote}</p> : null}
           {heldByBrake ? <p className="border-l-2 border-pause pl-3 text-sm text-pause">{t.panel.brake.held}</p> : null}
           {secondary.length > 0 ? (
@@ -283,7 +302,7 @@ export function AgreementRow({
               <dt className="label text-ink-soft">{t.panel.fields.token}</dt>
               <dd className="font-mono text-xs sm:mt-1">
                 {unit ? (
-                  <a href={explorer.policy(preprod.hitos!.policyId)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-ink hover:text-accent">
+                  <a href={explorer.policy(policy!)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-ink hover:text-accent">
                     {short(tokenName)}
                     <ArrowUpRight className="size-3" aria-hidden />
                   </a>
@@ -296,7 +315,7 @@ export function AgreementRow({
           {demo ? (
             <p className="mt-4 text-xs text-ink-soft">{t.panel.demoWallet}</p>
           ) : null}
-          {live ? <History tokenName={tokenName} /> : null}
+          {live ? <History tokenName={tokenName} version={version} /> : null}
         </div>
       ) : null}
     </li>
@@ -306,7 +325,7 @@ export function AgreementRow({
 type HistoryRow = { hash: string; time: number; action: string; mem: number; steps: number };
 
 /** Every transaction that moved this agreement, decoded from the redeemer the validator ran. */
-function History({ tokenName }: { tokenName: string }) {
+function History({ tokenName, version }: { tokenName: string; version: 1 | 2 }) {
   const { t, fmt } = useT();
   const [open, setOpen] = useState(false);
   const [rows, setRows] = useState<HistoryRow[] | null>(null);
@@ -316,7 +335,7 @@ function History({ tokenName }: { tokenName: string }) {
     setOpen(!open);
     if (rows || open) return;
     try {
-      const res = await fetch(`/api/history?token=${tokenName}`, { cache: "no-store" });
+      const res = await fetch(`/api/history?token=${tokenName}&v=${version}`, { cache: "no-store" });
       if (!res.ok) throw new Error();
       setRows(await res.json());
     } catch {

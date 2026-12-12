@@ -6,12 +6,14 @@ A funder locks ADA for an executor, split into milestones with unlock dates. The
 
 | Role | Can do |
 |---|---|
-| Funder | Fund; Expire after `expire_at` |
+| Funder | Fund; Expire after `expire_at`; Approve the next milestone (approval mode) |
 | Executor | Withdraw the next milestone after its `unlock_at` while the agreement is active |
-| Committee (`threshold` of `members`) | Pause, Resume, Refund |
+| Committee (`threshold` of `members`) | Pause, Resume, Refund; Approve the next milestone (approval mode) |
 | Protocol operator | Pauses every agreement at once through the contracts-library Settings `pause_protocol` flag |
 
-## Types (fixed from step 1, so the blueprint does not change)
+## Types
+
+The first deployment had the datum without the two approval fields and an `Action` without `Approve`; the current one (v2) adds them. The off-chain library reads and acts on both.
 
 ```aiken
 pub type Milestone {
@@ -32,10 +34,13 @@ pub type HitosDatum {
   milestones: List<Milestone>,   // remaining, ordered by unlock_at
   expire_at: Int,                // POSIX ms
   status: Status,
+  require_approval: Bool,        // approval mode, fixed when the agreement opens
+  next_approved: Bool,           // the next milestone is approved (approval mode only)
 }
 
 pub type Action {
   Withdraw
+  Approve
   Pause
   Resume
   Refund
@@ -55,12 +60,15 @@ Composed from ContractsLibrary: the Settings read (`contracts_library/settings/u
 | Action | Signed by | Time | Checks |
 |---|---|---|---|
 | Withdraw | executor | validity range starts at or after the first milestone's `unlock_at` | status `Active`; Settings not paused; executor receives ≥ `amount`; if milestones remain, one continuation output at the same address with the thread token, value = input − `amount` and datum = input datum with the first milestone removed; if it was the last one, the thread token is burned |
+| Approve | funder, or `threshold` members | — | `require_approval`; `next_approved` false → true; status `Active`; continuation with the same value and token; every other datum field unchanged |
 | Pause | `threshold` members | — | status `Active` → `Paused`; continuation with the same value and token; every other datum field unchanged |
 | Resume | `threshold` members | — | status `Paused` → `Active`; otherwise as Pause |
 | Refund | `threshold` members | — | status `Paused`; funder receives the whole locked value; thread token burned |
 | Expire | funder | validity range starts after `expire_at` | funder receives the whole locked value; thread token burned |
 
-Fund is not validated by `hitos`: the `agreement` policy checks at mint time that the token goes to the `hitos` address with a well-formed datum (amounts > 0, dates ascending, `expire_at` after the last date, 1 ≤ `threshold` ≤ number of members).
+Fund is not validated by `hitos`: the `agreement` policy checks at mint time that the token goes to the `hitos` address with a well-formed datum (amounts > 0, dates ascending, `expire_at` after the last date, 1 ≤ `threshold` ≤ number of members, and `next_approved` false).
+
+In approval mode, Withdraw also needs `next_approved`, and its continuation sets it back to false, so each milestone needs its own approval.
 
 ## Attacks and defences
 

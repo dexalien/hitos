@@ -1,0 +1,21 @@
+{
+  "network": "preprod",
+  "settings": {
+    "policyId": "666529fc2cafa890f3cf0aca9e7809f2837f8d12a62d46d7f5d1c9b9",
+    "tokenName": "73657474696e6773",
+    "address": "addr_test1wpnx220u9jh63y8neu9v48ncp8egxludz2nz63kh7hgunwghezvel"
+  },
+  "hitos": {
+    "scriptHash": "a7d595b48c7930d04b2d5659ddddf849eb7c65989c73c58f5d3f0e69",
+    "address": "addr_test1wznat9d533unp5zt94t9nhwalpy7klr9nzw883v0t5lsu6gvydm3q",
+    "policyId": "a7d595b48c7930d04b2d5659ddddf849eb7c65989c73c58f5d3f0e69"
+  },
+  "transactions": {
+    "Open in approval mode": "973630f22604104208df2e53c79e105223fa77b5fd36cf75969f92ddce1525d3",
+    "Approve milestone 1 (2 of 3)": "a34e2bb87f00f7d48749353094d36caa32d8b72ed9292fcbe63275ed139cd33b",
+    "Withdraw approved milestone 1": "af78532c35d6aa65754eeb0697818c8e161961ebaa9e147310a4bf29bf63d905"
+  },
+  "demo": {
+    "approval": "ca1811fedb3ce0d67a68c9c12f1f2f2e0b9ae559e08dd5ca5936a44dce0a8b48"
+  }
+}

@@ -197,5 +197,38 @@ async function poll<T>(fn: () => Promise<T>, ok: (v: T) => boolean, tries = 60) 
     await waitUntil(provider, start + 16_000);
     await send(await as(funder.wallet).expire(agreementB));
     expect(await as(funder.wallet).findAgreement(b.tokenName)).toBeUndefined();
+
+    // --- Agreement C: approval mode -----------------------------------------
+    // Both milestones already unlocked; dates must be strictly ascending.
+    const cStart = Date.now();
+    const c = await as(funder.wallet).open({
+      ...base,
+      milestones: [
+        { amount: 5n * ADA, unlockAt: cStart - 60_000 },
+        { amount: 5n * ADA, unlockAt: cStart - 30_000 },
+      ],
+      expireAt: cStart + 3_600_000,
+      requireApproval: true,
+    });
+    await send(c.built);
+    const findC = async (): Promise<AgreementUtxo> =>
+      (await as(funder.wallet).findAgreement(c.tokenName))!;
+    expect((await findC()).agreement.requireApproval).toBe(true);
+
+    // Unlocked but not approved: the executor cannot withdraw.
+    await expect(as(executor.wallet).withdraw(await findC())).rejects.toThrow(/needs an approval/);
+    // One member alone cannot approve.
+    await expect(as(m1.wallet).approve(await findC(), [m1.keyHash])).rejects.toThrow();
+
+    // Two members approve milestone 1; the executor withdraws it and the flag resets.
+    await send(await as(m1.wallet).approve(await findC(), [m1.keyHash, m2.keyHash]), [m1.wallet, m2.wallet]);
+    expect((await findC()).agreement.nextApproved).toBe(true);
+    await send(await as(executor.wallet).withdraw(await findC()));
+    expect((await findC()).agreement.nextApproved).toBe(false);
+
+    // The funder approves milestone 2 alone; the last withdrawal closes it.
+    await send(await as(funder.wallet).approve(await findC(), [funder.keyHash]));
+    await send(await as(executor.wallet).withdraw(await findC()));
+    expect(await as(funder.wallet).findAgreement(c.tokenName)).toBeUndefined();
   }, 900_000);
 });

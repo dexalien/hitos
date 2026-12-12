@@ -269,7 +269,12 @@ export function Panel() {
   };
 
   const onAction = async (a: AgreementUtxo, action: RowAction) => {
-    if (action === "pause" || action === "resume" || action === "refund") {
+    // The funder approves alone; committee members approve together, like a pause.
+    if (action === "approve" && me === a.agreement.funder) {
+      await run(async () => (await makeContract(providerKey, payer)).approve(a, [me]));
+      return;
+    }
+    if (action === "pause" || action === "resume" || action === "refund" || action === "approve") {
       setCosignFor({ a, action });
       return;
     }
@@ -311,7 +316,7 @@ export function Panel() {
     // Pausing is always open to a member, so it does not count on its own.
     const rank = (r: (typeof rows)[number]) => {
       const acts = actionsFor(r.agreement, me, now, live && protocol?.paused === true);
-      return acts.includes("withdraw") ? 0 : acts.includes("expire") ? 1 : acts.includes("resume") ? 3 : 2;
+      return acts.includes("withdraw") ? 0 : acts.includes("expire") ? 1 : acts.includes("approve") ? 2 : acts.includes("resume") ? 4 : 3;
     };
     const mine = (r: (typeof rows)[number]) =>
       actionsFor(r.agreement, me, now, live && protocol?.paused === true).some((x) => x !== "pause") ||
@@ -550,7 +555,9 @@ export function Panel() {
                     const c = await makeContract(providerKey, payer);
                     return action === "refund"
                       ? c.refund(a, signers)
-                      : c.setStatus(a, action === "pause" ? "Paused" : "Active", signers);
+                      : action === "approve"
+                        ? c.approve(a, signers)
+                        : c.setStatus(a, action === "pause" ? "Paused" : "Active", signers);
                   },
                   { partial: true },
                 );
@@ -585,6 +592,7 @@ export function Panel() {
                           live={live && Boolean(r.utxo)}
                           fresh={fresh.includes(r.tokenName)}
                           protocolPaused={live && protocol?.paused === true}
+                          version={r.utxo?.version ?? 2}
                           onAction={canSign && r.utxo ? (act) => void onAction(r.utxo!, act) : undefined}
                         />
                       ))}
@@ -814,6 +822,7 @@ function OpenForm({
   const [executor, setExecutor] = useState("");
   const [members, setMembers] = useState("");
   const [threshold, setThreshold] = useState(2);
+  const [requireApproval, setRequireApproval] = useState(false);
   const [ms, setMs] = useState([
     { ada: "5", at: toLocal(Date.now() + 5 * 60_000) },
     { ada: "5", at: toLocal(Date.now() + 15 * 60_000) },
@@ -854,6 +863,7 @@ function OpenForm({
             unlockAt: new Date(m.at).getTime(),
           })),
           expireAt: new Date(expires).getTime(),
+          requireApproval,
         });
       }}
     >
@@ -913,6 +923,31 @@ function OpenForm({
           ))}
         </span>
       </label>
+      <p className="mt-2 text-xs text-ink-soft">{t.panel.open.jointNote}</p>
+      <div className="mt-5 flex items-start justify-between gap-4 rounded-xl border border-line p-4">
+        <span className="min-w-0 text-xs text-ink-soft">
+          <span className="block text-sm text-ink">{t.panel.open.approval}</span>
+          <span className="mt-1 block">{t.panel.open.approvalNote}</span>
+        </span>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={requireApproval}
+          aria-label={t.panel.open.approval}
+          onClick={() => setRequireApproval(!requireApproval)}
+          className={cn(
+            "relative mt-1 h-7 w-12 shrink-0 rounded-full border transition-colors",
+            requireApproval ? "border-accent bg-accent" : "border-line bg-surface",
+          )}
+        >
+          <span
+            className={cn(
+              "absolute top-0.5 size-5.5 rounded-full transition-transform",
+              requireApproval ? "translate-x-5.5 bg-canvas" : "translate-x-0.5 bg-ink-soft",
+            )}
+          />
+        </button>
+      </div>
       <ol className="mt-5 space-y-3">
         {ms.map((m, i) => (
           <li key={i} className="grid grid-cols-[7rem_1fr] gap-3">
