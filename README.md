@@ -29,6 +29,7 @@ Built at the Cardano DevX Hackathon (10–13 Dec 2026), scaffolded with cardano-
 | ContractsLibrary Settings | [`addr_test1wpnx220u9jh63y8neu9v48ncp8egxludz2nz63kh7hgunwghezvel`](https://preprod.cardanoscan.io/address/addr_test1wpnx220u9jh63y8neu9v48ncp8egxludz2nz63kh7hgunwghezvel) · policy [`666529fc2cafa890f3cf0aca9e7809f2837f8d12a62d46d7f5d1c9b9`](https://preprod.cardanoscan.io/tokenPolicy/666529fc2cafa890f3cf0aca9e7809f2837f8d12a62d46d7f5d1c9b9) |
 | A milestone withdrawn on chain | [`fb6daba4f13886f6…`](https://preprod.cardanoscan.io/transaction/fb6daba4f13886f60d2301850d3e5616a8e8751041b38a8cef0e87af2fa9c423) |
 | A 2-of-3 committee pause on chain | [`027bc2c2053b7869…`](https://preprod.cardanoscan.io/transaction/027bc2c2053b7869efe36b65aa79dec6ed75bafc3cf17b9fb62f75ca821a9715) |
+| A pause co-signed by two people, each with their own wallet | [`9e2b59fa4af1240b…`](https://preprod.cardanoscan.io/transaction/9e2b59fa4af1240b9aa020c89bf308890afab37aab19cda21a765f6145f1ef19) |
 | Live app | https://hitos-ten.vercel.app |
 | Plain-text summary | [`/llms.txt`](https://hitos-ten.vercel.app/llms.txt) ([source](web/public/llms.txt)) |
 
@@ -47,7 +48,7 @@ Built at the Cardano DevX Hackathon (10–13 Dec 2026), scaffolded with cardano-
 - **Agents welcome.** The executor can be a person or an automated agent. The agreement is the agent's policy: how much, when and to whom. The agent acts on its own inside it, and people keep the brake. [Run on preprod](#an-agent-as-executor).
 - **What keeps it safe.** A unique thread token per agreement, dates checked against the transaction's validity range, the whole continuation datum compared, a 2-of-3 signature check from ContractsLibrary, and a protocol-wide brake read from the Settings UTxO.
 - **How to try it.** Open the live app: with nothing installed it reads the real agreements on preprod, and a **Sample** tab shows every state at a glance; with a CIP-30 wallet on preprod and a provider key it also acts on them.
-- **What is not real.** The demo committee is three accounts of one test wallet and the demo dates are minutes apart. Contracts, tokens, signatures and transactions are real. See [the table below](#what-is-real-and-what-is-simulated).
+- **Live, with two demo shortcuts.** Contracts, tokens, signatures and transactions are live on preprod, including a pause [co-signed by two people](https://preprod.cardanoscan.io/transaction/9e2b59fa4af1240b9aa020c89bf308890afab37aab19cda21a765f6145f1ef19), each in their own browser wallet. To make the demo easy to replay, the sample committee is three accounts of one test wallet and the dates are minutes apart. See [Live on preprod and demo shortcuts](#live-on-preprod-and-demo-shortcuts).
 
 ## The problem
 
@@ -207,6 +208,8 @@ The CIP-57 blueprint is the only interface between on-chain and off-chain: the o
 5. Open **New agreement** with your own key hash as executor (shown at the top of the panel), three committee key hashes, and a first milestone a few minutes ahead. When its date passes, **Withdraw next milestone** appears.
 6. For a committee action, the first member presses **Pause**, picks the second member and signs, then copies the partially signed transaction to them. The second member pastes it under **Co-sign a transaction**, signs and submits.
 
+If signing fails with "channel … was shutdown", Chrome put the tab to sleep while the wallet window was open. Add `hitos-ten.vercel.app` under `chrome://settings/performance` → **Always keep these sites active**, refresh and sign again.
+
 <p align="center">
   <img src="docs/media/app.png" alt="The agreements panel reading preprod with no wallet. Three agreement cards, each with its state, amount and milestone line on the left and what happens next on the right: an active 5 ADA agreement whose next milestone unlocks in 29 days; a 12 ADA agreement whose executor is an AI agent, paused by the committee, so the validator rejects its withdrawals; and an agreement opened from the app with a browser wallet, whose milestone is due now." width="820" />
 </p>
@@ -241,14 +244,14 @@ just frontend     # http://localhost:3000
 
 To deploy your own instance, set `MNEMONIC` (a funded preprod test wallet) and `DEMETER_API_KEY` in `off-chain/.env.local`, then run `just deploy-preprod`. It launches Settings, writes the identifiers to `deployments/preprod.json` and runs the demo lifecycle; if it stops, running it again continues from the last recorded step. `just agent-demo` then runs the executor-agent story above, and `just agent` leaves the agent watching.
 
-## What is real and what is simulated
+## Live on preprod and demo shortcuts
 
-| Real | Simulated, and why |
+| Live on preprod | Demo shortcut, and why |
 |---|---|
-| The validator, thread tokens, committee check and Settings brake, on preprod | The demo committee is three accounts of one test wallet, so one person can produce every signature |
-| Eight demo transactions (Settings launch, open, withdraw, pause, resume, a second open, its pause and its refund) and the executor-agent run | Demo dates are minutes apart instead of weeks |
-| Every branch, including rejected attempts, exercised on a Yaci devnet; on preprod, the agent's withdrawal while paused fails evaluation against the deployed script | Rejected attempts leave no transaction on preprod by design: they cannot be submitted |
-| The web app reads the script address with no key and builds and submits real transactions with a CIP-30 wallet: an agreement [opened](https://preprod.cardanoscan.io/transaction/9645d161c0b5173b97c5f240638e1f7c1d9ded936a47ad3d32205b449251a1a5) and a milestone [withdrawn](https://preprod.cardanoscan.io/transaction/0d6165d1cb8002ea32ba598592816cefc32fd2e891cdf9e8dc1d3e81187573b4) from the deployed app with Lace | The **Sample** and **▶ Story** views show fixed example data |
+| The validator, thread tokens, committee check and Settings brake, on preprod | The sample committee is three accounts of one test wallet, so anyone can replay every signature alone. A pause between two people, each with their own wallet, was built and co-signed in the deployed app: [opened](https://preprod.cardanoscan.io/transaction/c4e505158b68279fe3dc0858e7aa546719923efbf8dcb0bdca1dae89513bc98c), [paused](https://preprod.cardanoscan.io/transaction/9e2b59fa4af1240b9aa020c89bf308890afab37aab19cda21a765f6145f1ef19) |
+| Eight demo transactions (Settings launch, open, withdraw, pause, resume, a second open, its pause and its refund) and the executor-agent run | Demo dates are minutes apart so the whole cycle fits in a session; real agreements use weeks |
+| Every branch, including rejected attempts, exercised on a Yaci devnet; on preprod, the agent's withdrawal while paused fails evaluation against the deployed script | Rejected attempts leave no transaction on preprod by design: the network refuses them before submission |
+| The web app reads the script address with no key and builds and submits real transactions with a CIP-30 wallet: an agreement [opened](https://preprod.cardanoscan.io/transaction/9645d161c0b5173b97c5f240638e1f7c1d9ded936a47ad3d32205b449251a1a5) and a milestone [withdrawn](https://preprod.cardanoscan.io/transaction/0d6165d1cb8002ea32ba598592816cefc32fd2e891cdf9e8dc1d3e81187573b4) from the deployed app with Lace | The **Sample** and **▶ Story** views add fixed example data, to show every state at a glance |
 
 ## What comes next
 

@@ -7,7 +7,7 @@
 /** Where in the flow the error happened; the same CIP-30 code means different things per step. */
 export type Stage = "enable" | "read" | "build" | "sign" | "submit";
 
-export type ErrorKind = "declined" | "refused" | "account" | "network" | "signer" | "unsigned" | "enable" | "build" | "submit" | "read" | "unknown";
+export type ErrorKind = "declined" | "refused" | "account" | "network" | "signer" | "unsigned" | "asleep" | "enable" | "build" | "submit" | "read" | "unknown";
 
 /** Thrown when the wallet is not on a test network. CIP-30 network id: 0 = testnet, 1 = mainnet. */
 export class WrongNetwork extends Error {
@@ -42,6 +42,9 @@ export class NotSigned extends Error {
 }
 
 export type ExplainedError = { kind: ErrorKind; detail: string };
+
+/** The page lost its link to the wallet extension, usually because the browser put the tab to sleep while the wallet window was open. */
+const ASLEEP = /was shut ?down|channel .*closed|disconnected port|extension context invalidated|receiving end does not exist/i;
 
 const DECLINED = /user (has )?(declined|rejected|cancel+ed|denied)|declined|cancel+ed by user|rejected by user/i;
 
@@ -78,6 +81,7 @@ export function explainError(e: unknown, stage: Stage): ExplainedError {
   const detail = pickText(e).slice(0, 400);
   const code = pickCode(e, detail);
 
+  if (ASLEEP.test(detail)) return { kind: "asleep", detail };
   // APIError codes are negative and shared by every call.
   if (code === -4) return { kind: "account", detail };
   if (stage === "enable" && (code === -3 || DECLINED.test(detail))) return { kind: "refused", detail };
