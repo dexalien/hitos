@@ -90,13 +90,13 @@ Hitos is optimistic on purpose: it flips the burden. Instead of people approving
 
 | Action | Who signs | When | Example on preprod |
 |---|---|---|---|
-| Open | funder | any time | [agreement opened with 10 ADA in two milestones](https://preprod.cardanoscan.io/transaction/7e4dd67cac5ffba7b1c39d7c8f7aee0fe6360d31df268b5f176c20287d9d1959) |
-| Withdraw | executor | from the milestone's date | [first milestone, 5 ADA, withdrawn](https://preprod.cardanoscan.io/transaction/fb6daba4f13886f60d2301850d3e5616a8e8751041b38a8cef0e87af2fa9c423) |
-| Approve | funder alone, or 2 of 3 members | approval mode, while active, before each withdrawal | [milestone approved by members 2 and 3](https://preprod.cardanoscan.io/transaction/a34e2bb87f00f7d48749353094d36caa32d8b72ed9292fcbe63275ed139cd33b), then [withdrawn](https://preprod.cardanoscan.io/transaction/af78532c35d6aa65754eeb0697818c8e161961ebaa9e147310a4bf29bf63d905) |
-| Pause | 2 of 3 members | while active | [paused by members 1 and 2](https://preprod.cardanoscan.io/transaction/027bc2c2053b7869efe36b65aa79dec6ed75bafc3cf17b9fb62f75ca821a9715) |
-| Resume | 2 of 3 members | while paused | [resumed by members 2 and 3](https://preprod.cardanoscan.io/transaction/78eb41f41384f4b2d935792a536b1441285fa466c4338476b303a709010d1575) |
-| Refund | 2 of 3 members | while paused | [a second agreement refunded to its funder, token burned](https://preprod.cardanoscan.io/transaction/c3f776f1afe3f7fc8875ba677c2cfb33939eb68e0eabe8acee08260a6e8b3f15) |
-| Expire | funder | after expiry | [a short agreement recovered by its funder after expiry, token burned](https://preprod.cardanoscan.io/transaction/f28dcf14b676ea497e3e39d9cd15624d2735f32f514977440bb04a210b434542) |
+| Open | funder | any time | [agreement opened in approval mode with 6 ADA in two milestones](https://preprod.cardanoscan.io/transaction/49322e19390cf6293160d1bf0a60e823b136f48d7cf94067403eba70b61d353f) |
+| Withdraw | executor | from the milestone's date | [first milestone, 3 ADA, withdrawn in a tagged payout](https://preprod.cardanoscan.io/transaction/fd1589f265b3bc324e5120abb0374f9070eca93dd44b982b87c67448e9c715e2) |
+| Approve | funder alone, or 2 of 3 members | approval mode, while active, before each withdrawal | [milestone approved by two members](https://preprod.cardanoscan.io/transaction/c7435b4716ca690e9b31c03a81ec00f05b6111b93af0cd0d3b924260e2de4411), then [withdrawn](https://preprod.cardanoscan.io/transaction/fd1589f265b3bc324e5120abb0374f9070eca93dd44b982b87c67448e9c715e2) |
+| Pause | 2 of 3 members | while active | [paused by members 1 and 2, co-signed](https://preprod.cardanoscan.io/transaction/cc714dd89c3744423fd4c75f971a5e0b2752715f5a3bc1c8a6c8de36c662ddfa) |
+| Resume | 2 of 3 members | while paused | [resumed by members 2 and 3](https://preprod.cardanoscan.io/transaction/78eb41f41384f4b2d935792a536b1441285fa466c4338476b303a709010d1575) (v1) |
+| Refund | 2 of 3 members | while paused | [everything it held refunded to the funder in a tagged output, token burned](https://preprod.cardanoscan.io/transaction/9529e775c0ef124d72d1cc3c3fe8c0dac57a4d267e6f60091327a4f001ba2e26) |
+| Expire | funder | after expiry | [a short agreement recovered by its funder after expiry, token burned](https://preprod.cardanoscan.io/transaction/f28dcf14b676ea497e3e39d9cd15624d2735f32f514977440bb04a210b434542) (v1) |
 
 ## How a payment moves
 
@@ -121,7 +121,7 @@ Each one is enforced by the validator and covered by a named test in [`on-chain/
 
 | Attack | Defence | Test |
 |---|---|---|
-| Double satisfaction | one agreement input of this script per transaction, counted by payment credential so a stake variant of the address does not slip through; every payout is tagged with the agreement's thread-token name, so one output can never pay two agreements | `double_satisfaction_fails`, `double_satisfaction_across_stake_addresses_fails`, `withdraw_payout_tagged_for_another_agreement_fails` |
+| Double satisfaction | one agreement input of this script per transaction, counted by payment credential so a stake variant of the address does not slip through; every payout is tagged with the agreement's thread-token name, so within v3 one output can never pay two agreements | `double_satisfaction_fails`, `double_satisfaction_across_stake_addresses_fails`, `withdraw_payout_tagged_for_another_agreement_fails` |
 | Tranche to someone else | the payout must go to the executor and carry the agreement's tag | `withdraw_to_someone_else_fails`, `withdraw_untagged_payout_fails` |
 | Fake UTxO at the script address | only UTxOs holding the thread token are agreements | `fake_agreement_without_token_fails` |
 | Time manipulation | dates are compared with the lower bound of the validity range | `withdraw_before_unlock_fails`, `expire_at_deadline_fails` |
@@ -146,9 +146,10 @@ What each power can and cannot do, and the limits we know of, with how each one 
 | The committee can refund what is left | two members can send every tranche not yet withdrawn back to the funder, even if the executor has delivered work whose date has not come | what was withdrawn stays withdrawn, and the committee is written into the agreement when it opens, so the executor sees who holds the brake before doing any work; a [joint committee](#what-comes-next) with one member per side and a neutral one is next |
 | The protocol brake | whoever holds the Settings key can stop withdrawals in every agreement at once | it only holds withdrawals: it never moves funds, and refunds and expiry keep working (tested). On preprod it is a test key. Settings accepts a script credential as well as a key, so on mainnet the brake moves to a 2-of-3 multisig ([Road to mainnet](#road-to-mainnet)) |
 | A pause stops the whole agreement | the committee cannot pause one milestone and let the others through | with approval mode on, each milestone waits for its own approval, so a disputed one can be held while the ones before it were paid; a per-milestone pause for optimistic agreements is in [What comes next](#what-comes-next) |
-| A minimum per agreement | while it waits for its last milestone, the agreement output holds only that amount, and Cardano needs about 2 ADA for an output with a token and a datum | the off-chain library and the app refuse a last milestone under 2.5 ADA when the agreement opens, so it never gets stuck halfway |
-| Earlier deployments keep their rules | agreements opened on v1 and v2 stay on those scripts, which predate the payout tags and the whole-value refund | new agreements open on v3; the earlier agreements on preprod are demo ones, and the app and SDK keep serving them so their history stays readable |
-| Payments in ADA only | a long agreement carries the ADA price risk | native-token and stablecoin milestones are next |
+| A minimum per output | while it waits for its last milestone, the agreement output holds only that amount, and Cardano needs about 2 ADA for an output with a token and a datum; each tagged payout needs about 1 ADA | the off-chain library and the app refuse a milestone under 1.5 ADA, or a last one under 2.5 ADA, when the agreement opens, so it never gets stuck halfway |
+| Earlier deployments keep their rules | agreements opened on v1 and v2 stay on those scripts, which predate the payout tags and the whole-value refund: a committee could refund a v1 or v2 agreement together with another one in a single transaction and pay the funder once | new agreements open only on v3; the v1 and v2 agreements on preprod are demo ones held by demo keys, kept so their history stays readable, and no new one can be opened there from the app or the SDK |
+| Expiry is the funder's last word | after `expire_at` the funder can recover what is left even if the committee paused it, and the executor can still withdraw a due milestone until the funder does, so after expiry both can act | expiry is set by the funder at opening and visible to everyone; the app shows it on every agreement |
+| Payments in ADA only | a long agreement carries the ADA price risk; the validator tracks lovelace only, so other tokens sent into an agreement are not protected by its rules | the library and the app lock ADA only; native-token and stablecoin milestones are next, with the value checked whole |
 | No audit yet | the validator has 65 tests of its own and an end-to-end devnet run of every branch, but no external review | the audit comes before any mainnet funds |
 
 ## An agent as executor
@@ -191,7 +192,7 @@ Every agreement is one UTxO at the script address with an inline datum, so its w
 
 To follow one agreement, open the [thread-token policy](https://preprod.cardanoscan.io/tokenPolicy/b1003d620e56522440bae6df87a73e74941d96a67950511edb409531) on Cardanoscan (or the earlier deployments': [v2](https://preprod.cardanoscan.io/tokenPolicy/a7d595b48c7930d04b2d5659ddddf849eb7c65989c73c58f5d3f0e69), [v1](https://preprod.cardanoscan.io/tokenPolicy/c2167651fa4b47fc898994b949d3c56f40be05060f931734759b963e)): each token is one agreement, and its history lists every transaction that moved it. All demo transactions are also in [`deployments/preprod.json`](deployments/preprod.json), [`preprod-v2.json`](deployments/preprod-v2.json) and [`preprod-v3.json`](deployments/preprod-v3.json). In the app, **On-chain history** shows the same record for each open agreement, decoded from chain data.
 
-## What the hackathon asks for, and where it is
+## Requirements and where each is met
 
 | Requirement | Where it is met |
 |---|---|

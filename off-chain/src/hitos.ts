@@ -83,6 +83,8 @@ export type AgreementUtxo = {
  * 2.02 ADA today). Checked when opening, so the error shows up front.
  */
 export const MIN_LAST_MILESTONE = 2_500_000n;
+/** Smallest milestone: each tranche is paid in its own tagged output, which needs the network minimum. */
+export const MIN_MILESTONE = 1_500_000n;
 
 /** Spend redeemer indexes, in the order of the on-chain `Action` type. */
 const ACTION = { Withdraw: 0, Approve: 1, Pause: 2, Resume: 3, Refund: 4, Expire: 5 } as const;
@@ -293,7 +295,11 @@ export class HitosContract {
     const ms = agreement.milestones;
     if (ms.length === 0) throw new Error("An agreement needs at least one milestone");
     ms.forEach((m, i) => {
-      if (m.amount <= 0n) throw new Error(`Milestone ${i + 1} must have a positive amount`);
+      if (m.amount < MIN_MILESTONE) {
+        throw new Error(
+          `Milestone ${i + 1} must be at least ${Number(MIN_MILESTONE) / 1e6} ADA: each tranche is paid in its own output, which needs the network minimum`,
+        );
+      }
       if (i > 0 && m.unlockAt <= ms[i - 1].unlockAt) {
         throw new Error(`Milestone ${i + 1} must unlock after milestone ${i}`);
       }
@@ -301,7 +307,11 @@ export class HitosContract {
     if (agreement.expireAt <= ms[ms.length - 1].unlockAt) {
       throw new Error("The expiry must come after the last milestone");
     }
-    const unique = new Set(agreement.members).size;
+    const keys = [agreement.funder, agreement.executor, ...agreement.members];
+    if (keys.some((k) => !/^[0-9a-fA-F]{56}$/.test(k))) {
+      throw new Error("Funder, executor and members must be 28-byte payment key hashes (56 hex characters)");
+    }
+    const unique = new Set(agreement.members.map((m) => m.toLowerCase())).size;
     if (agreement.threshold < 1 || agreement.threshold > unique) {
       throw new Error(`The threshold must be between 1 and ${unique}, the number of distinct members`);
     }

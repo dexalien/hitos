@@ -250,7 +250,7 @@ export const es: Dict = {
       exampleNote: "Vos como ejecutor, un comité 2 de 3 y dos hitos de 3 ADA a 5 y 10 minutos.",
       useMine: "Usar la mía",
       summary: "Bloquea {ada} en {n} hitos, más las comisiones de red.",
-      minLast: "El último hito necesita al menos 2,5 ADA: mientras espera, el acuerdo tiene que cubrir el mínimo de la red para su salida.",
+      minLast: "Cada hito necesita al menos 1,5 ADA y el último 2,5 ADA: cada pago y el propio acuerdo tienen que cubrir el mínimo de la red.",
       approval: "Modo aprobación",
       approvalNote: "Cada hito espera una aprobación del financista o del comité antes de poder cobrarse. Apagado: se paga en su fecha y el comité igual puede pausar.",
       jointNote: "Comité conjunto: elegí miembros de ambas partes y uno neutral, así ninguna parte puede pausar ni aprobar sola.",

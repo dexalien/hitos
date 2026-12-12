@@ -906,6 +906,8 @@ function OpenForm({
     { ada: "5", at: toLocal(Date.now() + 5 * 60_000) },
     { ada: "5", at: toLocal(Date.now() + 15 * 60_000) },
   ]);
+  const tooSmall =
+    ms.some((m) => (Number(m.ada) || 0) < 1.5) || (Number(ms[ms.length - 1]?.ada) || 0) < 2.5;
   const [expires, setExpires] = useState(toLocal(Date.now() + 7 * 86_400_000));
   const total = ms.reduce((sum, m) => sum + (Number(m.ada) || 0), 0);
   const fillExample = () => {
@@ -1071,7 +1073,7 @@ function OpenForm({
         <Plus className="size-4" aria-hidden />
         {t.panel.open.add}
       </Button>
-      {(Number(ms[ms.length - 1]?.ada) || 0) < 2.5 ? (
+      {tooSmall ? (
         <p className="mt-3 border-l-2 border-pause pl-3 text-xs text-pause">{t.panel.open.minLast}</p>
       ) : null}
       <label className="mt-4 block text-xs text-ink-soft">
@@ -1089,7 +1091,7 @@ function OpenForm({
           .replace("{n}", String(ms.length))}
       </p>
       <div className="mt-4 flex gap-3">
-        <Button type="submit" variant="primary" disabled={(Number(ms[ms.length - 1]?.ada) || 0) < 2.5}>
+        <Button type="submit" variant="primary" disabled={tooSmall}>
           {t.panel.open.submit}
         </Button>
         <Button variant="quiet" onClick={onCancel}>

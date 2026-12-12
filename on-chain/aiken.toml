@@ -2,12 +2,12 @@ name = "hitos/on-chain"
 version = "0.0.0"
 compiler = "v1.1.24"
 plutus = "v3"
-license = "Apache-2.0"
+license = "MIT"
 description = "On-chain validators for hitos"
 
 [repository]
-user = "hitos"
-project = "on-chain"
+user = "dexalien"
+project = "hitos"
 platform = "github"
 
 [[dependencies]]

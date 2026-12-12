@@ -76,7 +76,7 @@ In approval mode, Withdraw needs `next_approved`, and its continuation sets it b
 
 | Attack | Defence |
 |---|---|
-| Double satisfaction | One input of this script per transaction, counted by payment credential (stake part ignored); payouts tagged with the thread-token name, so one output can never pay two agreements, even across scripts |
+| Double satisfaction | One input of this script per transaction, counted by payment credential (stake part ignored); payouts tagged with the thread-token name, so within this deployment one output can never pay two agreements |
 | Fake UTxO at the script address | Only UTxOs holding exactly one thread token are agreements |
 | Time manipulation | Decisions use the lower bound of the validity range, never the upper; an unbounded start is refused |
 | Altered continuation datum | The expected datum is rebuilt and compared whole |
@@ -85,9 +85,11 @@ In approval mode, Withdraw needs `next_approved`, and its continuation sets it b
 | Withdraw during a dispute | `status` must be `Active` and Settings `pause_protocol` must be false |
 | Agreement at a stake variant of the address | Open requires the enterprise script address |
 
+Known limits: the validator tracks lovelace only (the off-chain code locks ADA only); after `expire_at` the funder can recover what is left whatever the status, and a due withdrawal stays possible until it does.
+
 ## Deployments
 
-Agreements opened on earlier deployments keep working: the off-chain library rebuilds each one from its compiled code and acts on it with its own rules.
+Agreements opened on earlier deployments keep working: the off-chain library rebuilds each one from its compiled code and acts on it with its own rules. Those rules predate the payout tags, so a v1 or v2 agreement can be refunded together with another agreement in one transaction; new agreements open only on v3.
 
 | Version | What changed |
 |---|---|

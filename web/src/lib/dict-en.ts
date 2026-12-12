@@ -262,7 +262,7 @@ export const en = {
       exampleNote: "You as executor, a 2-of-3 committee and two 3 ADA milestones 5 and 10 minutes from now.",
       useMine: "Use mine",
       summary: "Locks {ada} in {n} milestones, plus network fees.",
-      minLast: "The last milestone needs at least 2.5 ADA: while it waits, the agreement has to cover the network's minimum for its output.",
+      minLast: "Each milestone needs at least 1.5 ADA and the last one 2.5 ADA: every payout and the agreement itself have to cover the network's minimum.",
       approval: "Approval mode",
       approvalNote: "Each milestone waits for an approval from the funder or the committee before it can be withdrawn. Off: it pays out on its date, and the committee can still pause.",
       jointNote: "Joint committee: pick members from both sides and one neutral party, so neither side can pause or approve alone.",

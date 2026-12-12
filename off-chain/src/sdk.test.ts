@@ -63,6 +63,12 @@ describe("Opening checks", () => {
     await expect(
       hitos().open({ ...base, threshold: 2, milestones: [{ amount: 3_000_000n, unlockAt: 5 }] }),
     ).rejects.toThrow(/threshold/);
+    await expect(
+      hitos().open({ ...base, members: ["ab"], milestones: [{ amount: 3_000_000n, unlockAt: 5 }] }),
+    ).rejects.toThrow(/28-byte/);
+    await expect(
+      hitos().open({ ...base, milestones: [{ amount: 1_000_000n, unlockAt: 5 }, { amount: 3_000_000n, unlockAt: 6 }] }),
+    ).rejects.toThrow(/at least 1.5 ADA/);
   });
 });
 
