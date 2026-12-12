@@ -136,7 +136,7 @@ export function Panel() {
   const live = isDeployed && view === "live";
   const canSign = live && providerKey !== "";
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (silent = false) => {
     if (!live) return;
     // The brake is shown on its own: if Settings cannot be read, the list still loads.
     readProtocol()
@@ -147,13 +147,30 @@ export function Panel() {
       const c = await makeContract(providerKey, null);
       setAgreements(await c.listAgreements());
     } catch (e) {
-      setTx(failed(e, "read"));
+      // A background refresh keeps the last list instead of raising a banner.
+      if (!silent) setTx(failed(e, "read"));
+      else console.warn("[hitos] background refresh failed", e);
     }
   }, [live, providerKey]);
 
   useEffect(() => {
     void refresh();
   }, [refresh]);
+
+  // Changes made elsewhere (a co-signer, the agent, another browser) show up on
+  // their own: every 30 s while the tab is visible, and when it becomes visible again.
+  useEffect(() => {
+    if (!live) return;
+    const tick = () => {
+      if (document.visibilityState === "visible") void refresh(true);
+    };
+    const id = setInterval(tick, 30_000);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [live, refresh]);
 
   useEffect(() => {
     if (!watch) return;
