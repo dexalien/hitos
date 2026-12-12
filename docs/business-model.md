@@ -83,7 +83,7 @@ Services are priced in USD and paid in ADA or stablecoins: costs are in dollars,
 |---|---|
 | Works today | Contract on preprod: every action has run on chain, from scripts and from the app with a browser wallet, including a [pause co-signed by two people](https://preprod.cardanoscan.io/transaction/9e2b59fa4af1240b9aa020c89bf308890afab37aab19cda21a765f6145f1ef19). Every transaction is in the [README](../README.md#the-record-on-chain). |
 | Official tools | Born from cardano-init; the 2-of-3 committee uses `members_signed` and the global brake uses ContractsLibrary's Settings. |
-| Verifiable security | 43 on-chain tests of our own and an end-to-end run of all 8 branches on a devnet; every known attack has a defense and a test. |
+| Verifiable security | 43 on-chain tests of our own and an end-to-end run of every branch on a devnet, approval mode included; every known attack has a defense and a test. |
 | Near-zero marginal cost | One contract serves 10 or 10,000 agreements: each new agreement costs only its transaction. |
 
 ## 5 · Path to profitability (H)
@@ -102,7 +102,7 @@ Break-even: 1 plan or 20 agreements cover hosting and chain data. Costs: hosting
 
 | Now | Next | Then | Later |
 |---|---|---|---|
-| Preprod: contract, app, committee co-signing and an automated executor | Audit: external review of the validator before real funds | Paying pilot: one grant program on mainnet, with an optional approval mode and a joint committee | Infrastructure: stablecoins, a legal wrapper for companies and an SDK for platforms |
+| Preprod: contract, app, committee co-signing, an automated executor, optional approval per milestone and an SDK for platforms | Audit: external review of the validator before real funds | Paying pilot: one grant program on mainnet, with a joint committee | Infrastructure: stablecoins, a legal wrapper for companies and the SDK on npm |
 
 **Our ask:** the Cardano Foundation's support to bring Hitos to mainnet, funding the audit and a launch with small amounts, and one grant program for a paid pilot.
 

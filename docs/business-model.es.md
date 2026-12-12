@@ -83,7 +83,7 @@ Los servicios se fijan en USD y se cobran en ADA o stablecoin: los costos son en
 |---|---|
 | Funciona hoy | Contrato en preprod: cada acción ya corrió on-chain, desde scripts y desde la app con una billetera de navegador, incluida una [pausa co-firmada por dos personas](https://preprod.cardanoscan.io/transaction/9e2b59fa4af1240b9aa020c89bf308890afab37aab19cda21a765f6145f1ef19). Todas las transacciones están en el [README](../README.md#the-record-on-chain). |
 | Herramientas oficiales | Nacido de cardano-init; el comité 2 de 3 usa `members_signed` y el freno general usa Settings de ContractsLibrary. |
-| Seguridad verificable | 43 tests on-chain propios y una corrida de punta a punta de las 8 ramas en devnet; cada ataque conocido tiene defensa y test. |
+| Seguridad verificable | 43 tests on-chain propios y una corrida de punta a punta de todas las ramas en devnet, modo aprobación incluido; cada ataque conocido tiene defensa y test. |
 | Costo marginal casi nulo | Un mismo contrato sirve a 10 o a 10.000 acuerdos: cada acuerdo nuevo cuesta solo su transacción. |
 
 ## 5 · Camino a la rentabilidad (H)
@@ -102,7 +102,7 @@ Punto de equilibrio: 1 plan o 20 acuerdos cubren hosting y datos de la cadena. C
 
 | Ahora | Siguiente | Después | Más adelante |
 |---|---|---|---|
-| Preprod: contrato, app, co-firma del comité y un ejecutor automático | Auditoría: revisión externa del validador antes de fondos reales | Piloto pago: un programa de grants en mainnet, con modo de aprobación por hito opcional y comité conjunto | Infraestructura: stablecoins, wrapper legal para empresas y SDK para plataformas |
+| Preprod: contrato, app, co-firma del comité, un ejecutor automático, aprobación opcional por hito y un SDK para plataformas | Auditoría: revisión externa del validador antes de fondos reales | Piloto pago: un programa de grants en mainnet, con comité conjunto | Infraestructura: stablecoins, wrapper legal para empresas y el SDK en npm |
 
 **Nuestro pedido:** el apoyo de la Cardano Foundation para llevar Hitos a mainnet, que financie la auditoría y un lanzamiento con montos chicos, y un programa de grants para un piloto pago.
 

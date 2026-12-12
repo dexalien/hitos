@@ -145,6 +145,7 @@ What each power can and cannot do, and the limits we know of, with how each one 
 | The committee can refund what is left | two members can send every tranche not yet withdrawn back to the funder, even if the executor has delivered work whose date has not come | what was withdrawn stays withdrawn, and the committee is written into the agreement when it opens, so the executor sees who holds the brake before doing any work; a [joint committee](#what-comes-next) with one member per side and a neutral one is next |
 | The protocol brake | whoever holds the Settings key can stop withdrawals in every agreement at once | it only holds withdrawals: it never moves funds, and refunds and expiry keep working (tested). On preprod it is a test key. Settings accepts a script credential as well as a key, so on mainnet the brake moves to a 2-of-3 multisig ([Road to mainnet](#road-to-mainnet)) |
 | A pause stops the whole agreement | the committee cannot pause one milestone and let the others through | with approval mode on, each milestone waits for its own approval, so a disputed one can be held while the ones before it were paid; a per-milestone pause for optimistic agreements is in [What comes next](#what-comes-next) |
+| A minimum per agreement | while it waits for its last milestone, the agreement output holds only that amount, and Cardano needs about 2 ADA for an output with a token and a datum | the off-chain library and the app refuse a last milestone under 2.5 ADA when the agreement opens, so it never gets stuck halfway |
 | Payments in ADA only | a long agreement carries the ADA price risk | native-token and stablecoin milestones are next |
 | No audit yet | the validator has 43 tests of its own and an end-to-end devnet run of every branch, but no external review | the audit comes before any mainnet funds |
 
@@ -193,8 +194,8 @@ To follow one agreement, open the [thread-token policy](https://preprod.cardanos
 | Public repository created after the opening | created 10 Dec 2026, 13:39 UTC |
 | First commit is the cardano-init output, untouched | [`d2decf0`](https://github.com/dexalien/hitos/commit/d2decf0): `cardano-init 0.6.1 --contracts-library --devnet yaci` |
 | Uses ContractsLibrary | Settings read in the validator; `smart_wallet/checks.members_signed` for the committee; `@contracts-library/meshjs` for the Settings transactions |
-| `just build` and `just test` pass, including the devnet end-to-end tests | 50 Aiken checks, 15 off-chain unit tests, and two end-to-end tests on Yaci DevKit ([Hitos](off-chain/src/hitos.integration.test.ts), which runs all eight branches, and the template's) |
-| Our own tests for our validators | 43 tests in [`hitos.ak`](on-chain/validators/hitos.ak), 6 off-chain unit tests in [`hitos.test.ts`](off-chain/src/hitos.test.ts) and [`sdk.test.ts`](off-chain/src/sdk.test.ts), and the Hitos end-to-end test |
+| `just build` and `just test` pass, including the devnet end-to-end tests | 50 Aiken checks, 16 off-chain unit tests, and two end-to-end tests on Yaci DevKit ([Hitos](off-chain/src/hitos.integration.test.ts), which runs every branch, approval mode included, and the template's) |
+| Our own tests for our validators | 43 tests in [`hitos.ak`](on-chain/validators/hitos.ak), 7 off-chain unit tests in [`hitos.test.ts`](off-chain/src/hitos.test.ts) and [`sdk.test.ts`](off-chain/src/sdk.test.ts), and the Hitos end-to-end test |
 | What came from the template | [`giftcard.ak`](on-chain/validators/giftcard.ak), [`spec/giftcard.md`](spec/giftcard.md), the off-chain gift card and Settings modules, their 7 Aiken checks, 9 unit tests and end-to-end test come from cardano-init untouched; everything else is ours |
 | Validators on preprod, with addresses and policy IDs in the README | the table at the top of this page |
 | Team members and an overview in the README | [Team](#team) and this page |
@@ -220,7 +221,7 @@ The CIP-57 blueprint is the only interface between on-chain and off-chain: the o
 | [`on-chain/validators/hitos.ak`](on-chain/validators/hitos.ak) | The validator (mint and spend) and its 43 tests |
 | [`on-chain/lib/hitos/types.ak`](on-chain/lib/hitos/types.ak) | Datum, redeemer and mint-action types |
 | [`off-chain/src/hitos.ts`](off-chain/src/hitos.ts) | Transaction builders: open, withdraw, approve, pause/resume, refund, expire, co-sign; reads both deployments |
-| [`off-chain/src/sdk.ts`](off-chain/src/sdk.ts) | `connectHitos`: the live deployment preconfigured, for platforms that embed Hitos ([guide](docs/sdk.md)) |
+| [`off-chain/src/sdk.ts`](off-chain/src/sdk.ts) | `connectHitos`: the live deployment preconfigured, for platforms that embed Hitos ([guide](docs/sdk.md)); [`sdk-example.ts`](off-chain/src/sdk-example.ts) runs the guide on preprod |
 | [`off-chain/src/hitos.integration.test.ts`](off-chain/src/hitos.integration.test.ts) | Devnet end-to-end test of every branch |
 | [`off-chain/src/deploy-preprod.ts`](off-chain/src/deploy-preprod.ts) | Preprod deploy and demo lifecycle |
 | [`off-chain/src/agent.ts`](off-chain/src/agent.ts) | Executor agent: watch mode, the preprod demo run and the showcase agreement |
@@ -295,7 +296,7 @@ To deploy your own instance, set `MNEMONIC` (a funded preprod test wallet) and `
 | Delivery checks for agents | let an oracle or a reviewer's signature gate a tranche, for agents paid per job |
 | Per-milestone pause | pause one disputed milestone and let the others through |
 | SDK for platforms | `connectHitos` and its [guide](docs/sdk.md) are in the repo; next is publishing it and the agreements panel to npm, so DAO and payment platforms can embed Hitos without building it from scratch |
-| Joint committee | one member chosen by each side plus a neutral one, so neither the funder nor the executor controls the outcome |
+| Joint committee | the app already suggests one member per side plus a neutral one; next is letting each party name its own member from their wallet when the agreement opens |
 
 ## Road to mainnet
 

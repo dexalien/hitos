@@ -38,7 +38,7 @@ Lucía runs a 500,000 ADA grant program for 20 teams.
 
 After the expiry date, the funder can reclaim whatever is left. The global brake only stops claims: refunds and expiry always work, so funds are never trapped.
 
-On the roadmap: optional approval per milestone, and a joint committee (one reviewer per party plus a neutral one).
+Also live on preprod: optional approval per milestone, by the funder or the committee, for programs that want to sign off each tranche. A joint committee (one reviewer per party plus a neutral one) is a setup the app already suggests.
 
 ## People or automated executors
 
@@ -54,7 +54,7 @@ The brake does not rely on the executor behaving. A real run is on preprod, with
 ## Why trust it
 
 - **Built on the hackathon's official tools.** cardano-init and ContractsLibrary: the 2-of-3 committee uses the smart wallet's `members_signed`, and a protocol-wide brake reads `pause_protocol` from Settings.
-- **Tested.** 43 on-chain tests of our own, and an end-to-end run of all 8 branches on a devnet.
+- **Tested.** 43 on-chain tests of our own, and an end-to-end run of every branch on a devnet, approval mode included.
 - **Live on preprod.** Every action has run on chain, from scripts and from the app. Two of us co-signed a [real pause](https://preprod.cardanoscan.io/transaction/9e2b59fa4af1240b9aa020c89bf308890afab37aab19cda21a765f6145f1ef19), each from our own browser wallet. Every transaction is listed in the [README](../README.md#the-record-on-chain).
 - **Attacks mapped.** Double satisfaction, fake UTxOs, time manipulation, wrong payee: each one has a defense and a test.
 
@@ -124,7 +124,7 @@ Break-even: one dashboard plan or 20 agreements cover hosting and chain data. On
 
 | Now | Next | Then | Later |
 |---|---|---|---|
-| Working on preprod: contract, app, committee co-signing and an automated executor | Audit: external review of the validator before real funds | Paying pilot: one grant program on mainnet, with an optional approval mode and a joint committee | Infrastructure: stablecoins, a legal wrapper for companies, and an SDK for platforms |
+| Working on preprod: contract, app, committee co-signing, an automated executor, optional approval per milestone and an SDK for platforms | Audit: external review of the validator before real funds | Paying pilot: one grant program on mainnet, with a joint committee | Infrastructure: stablecoins, a legal wrapper for companies, and the SDK on npm |
 
 **Our ask:** support to ship on mainnet, funding the audit and a guarded launch, and one grant program for a paid pilot.
 
