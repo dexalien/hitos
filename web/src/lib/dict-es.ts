@@ -91,6 +91,7 @@ export const es: Dict = {
     actions: [
       ["Open", "financista", "—", "token único acuñado desde una semilla gastada, enviado al script con un datum válido y ADA suficiente para todos los hitos"],
       ["Withdraw", "ejecutor", "desde la fecha del hito", "acuerdo activo, Settings sin pausa, tramo pagado al ejecutor, continuación con el resto, token quemado en el último"],
+      ["Approve", "financista, o 2 de 3 miembros", "modo aprobación, antes de cada cobro", "el próximo hito queda aprobado, mismo valor y token; Withdraw lo exige y lo limpia"],
       ["Pause", "2 de 3 miembros", "mientras está activo", "estado Active → Paused, mismo valor y token, el resto del datum sin cambios"],
       ["Resume", "2 de 3 miembros", "mientras está pausado", "estado Paused → Active, mismo valor y token"],
       ["Refund", "2 de 3 miembros", "mientras está pausado", "todo lo que queda vuelve al financista, token quemado"],
@@ -124,7 +125,7 @@ export const es: Dict = {
       ["Fondos atrapados por el freno del protocolo", "el freno solo retiene los cobros: el comité igual puede reembolsar y el financista igual puede hacer expire", "refund_while_protocol_paused, expire_while_protocol_paused"],
       ["Acuerdo inalcanzable o desordenado", "se verifica al acuñar el token", "open_unreachable_threshold_fails, open_unordered_milestones_fails"],
     ],
-    securityNote: "`aiken check` corre 37 tests: 30 de Hitos y 7 del template. Off-chain: 11 tests unitarios (2 de Hitos y 9 del template) y dos end-to-end en una devnet Yaci; el de Hitos recorre todas las ramas.",
+    securityNote: "`aiken check` corre 50 tests: 43 de Hitos y 7 del template. Off-chain: 15 tests unitarios (6 de Hitos y 9 del template) y dos end-to-end en una devnet Yaci; el de Hitos recorre las 8 ramas originales, y el modo aprobación corrió en preprod.",
     library: [
       { k: "Scaffold", text: "el primer commit del repo es `cardano-init --contracts-library --devnet yaci`, sin tocar." },
       { k: "Settings", text: "el validador lee el UTxO de Settings como reference input con `get_settings_datum`; `pause_protocol` frena todos los cobros." },
@@ -214,6 +215,13 @@ export const es: Dict = {
       resume: "Reanudar",
       refund: "Reembolsar al financista",
       expire: "Recuperar tras el vencimiento",
+      approve: "Aprobar el próximo hito",
+    },
+    approval: {
+      chip: "Modo aprobación",
+      waiting: "Esperando aprobación: el financista o el comité aprueban este hito antes de que se pueda cobrar.",
+      approved: "Aprobado: se paga en su fecha.",
+      byFunder: "Como financista, podés aprobar solo.",
     },
     cosign: {
       title: "Firma del comité",
@@ -240,6 +248,9 @@ export const es: Dict = {
       exampleNote: "Vos como ejecutor, un comité 2 de 3 y dos hitos de 2 ADA a 5 y 10 minutos.",
       useMine: "Usar la mía",
       summary: "Bloquea {ada} en {n} hitos, más las comisiones de red.",
+      approval: "Modo aprobación",
+      approvalNote: "Cada hito espera una aprobación del financista o del comité antes de poder cobrarse. Apagado: se paga en su fecha y el comité igual puede pausar.",
+      jointNote: "Comité conjunto: elegí miembros de ambas partes y uno neutral, así ninguna parte puede pausar ni aprobar sola.",
     },
     tx: {
       building: "Armando…",
@@ -296,7 +307,7 @@ export const es: Dict = {
       error: "No se pudo leer el historial ahora.",
       budget: "presupuesto del script",
       note: "Cada acción se decodifica del redeemer que ejecutó el validador, leído de preprod.",
-      actions: { Open: "Abierto", Withdraw: "Tramo cobrado", Pause: "Pausado por el comité", Resume: "Reanudado por el comité", Refund: "Reembolsado al financista", Expire: "Recuperado al vencer", Other: "Transacción" },
+      actions: { Open: "Abierto", Withdraw: "Tramo cobrado", Pause: "Pausado por el comité", Resume: "Reanudado por el comité", Refund: "Reembolsado al financista", Expire: "Recuperado al vencer", Approve: "Hito aprobado", Other: "Transacción" },
     },
     tour: [
       { target: "view", title: "Tres vistas", text: "En vivo lee los acuerdos abiertos en preprod ahora mismo, sin instalar nada. Ejemplo muestra todos los estados con datos de muestra. Historia repite paso a paso la corrida del agente." },

@@ -1,4 +1,4 @@
-import { preprod } from "@/lib/config";
+import { hitosDeployments } from "@/lib/config";
 
 // Every transaction that moved one agreement's thread token, oldest first, with
 // the action decoded from the redeemer the validator actually ran and the
@@ -7,7 +7,11 @@ import { preprod } from "@/lib/config";
 export const dynamic = "force-dynamic";
 
 const KOIOS = "https://preprod.koios.rest/api/v1";
-const ACTIONS = ["Withdraw", "Pause", "Resume", "Refund", "Expire"] as const;
+/** Spend redeemers in the order of each deployment's `Action` type. */
+const ACTIONS: Record<1 | 2, readonly string[]> = {
+  1: ["Withdraw", "Pause", "Resume", "Refund", "Expire"],
+  2: ["Withdraw", "Approve", "Pause", "Resume", "Refund", "Expire"],
+};
 
 type Redeemer = { purpose: string; unit: { mem: string; steps: string }; datum: { value: { constructor?: number } } };
 type TxInfo = {
@@ -23,8 +27,10 @@ const headers = () => {
 
 export async function GET(req: Request) {
   const token = new URL(req.url).searchParams.get("token") ?? "";
-  if (!preprod.hitos || !/^[0-9a-f]{64}$/.test(token)) return Response.json({ error: "bad token" }, { status: 400 });
-  const policy = preprod.hitos.policyId;
+  const version = new URL(req.url).searchParams.get("v") === "1" ? 1 : 2;
+  const dep = hitosDeployments.find((d) => d.version === version);
+  if (!dep || !/^[0-9a-f]{64}$/.test(token)) return Response.json({ error: "bad token" }, { status: 400 });
+  const policy = dep.hitos.policyId;
 
   const txs = await fetch(`${KOIOS}/asset_txs?_asset_policy=${policy}&_asset_name=${token}&_history=true`, {
     headers: headers(),
@@ -46,7 +52,7 @@ export async function GET(req: Request) {
     const ours = (t.plutus_contracts ?? []).filter((c) => c.script_hash === policy);
     const spend = ours.find((c) => c.input.redeemer.purpose === "spend");
     const action = spend
-      ? (ACTIONS[spend.input.redeemer.datum.value.constructor ?? -1] ?? "Other")
+      ? (ACTIONS[version][spend.input.redeemer.datum.value.constructor ?? -1] ?? "Other")
       : ours.some((c) => c.input.redeemer.purpose === "mint")
         ? "Open"
         : "Other";

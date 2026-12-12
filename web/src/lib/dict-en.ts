@@ -89,6 +89,7 @@ export const en = {
     actions: [
       ["Open", "funder", "—", "unique token minted from a spent seed, sent to the script with a well-formed datum and enough ADA for every milestone"],
       ["Withdraw", "executor", "from the milestone date", "agreement active, Settings not paused, tranche paid to the executor, continuation with the rest, token burned on the last one"],
+      ["Approve", "funder, or 2 of 3 members", "approval mode, before each withdrawal", "next milestone marked approved, same value and token; Withdraw needs it and clears it"],
       ["Pause", "2 of 3 members", "while active", "status Active → Paused, same value and token, every other field unchanged"],
       ["Resume", "2 of 3 members", "while paused", "status Paused → Active, same value and token"],
       ["Refund", "2 of 3 members", "while paused", "everything left goes to the funder, token burned"],
@@ -122,7 +123,7 @@ export const en = {
       ["Funds trapped by the protocol brake", "the brake holds withdrawals only: the committee can still refund and the funder can still expire", "refund_while_protocol_paused, expire_while_protocol_paused"],
       ["Unreachable or unordered agreement", "checked when the token is minted", "open_unreachable_threshold_fails, open_unordered_milestones_fails"],
     ],
-    securityNote: "`aiken check` runs 37 tests: 30 for Hitos and 7 from the template. Off-chain: 11 unit tests (2 for Hitos, 9 from the template) and two end-to-end tests on a Yaci devnet; the Hitos one runs every branch.",
+    securityNote: "`aiken check` runs 50 tests: 43 for Hitos and 7 from the template. Off-chain: 15 unit tests (6 for Hitos, 9 from the template) and two end-to-end tests on a Yaci devnet; the Hitos one runs the 8 original branches, and approval mode ran on preprod.",
     library: [
       { k: "Scaffold", text: "the repository's first commit is `cardano-init --contracts-library --devnet yaci`, untouched." },
       { k: "Settings", text: "the validator reads the Settings UTxO as a reference input with `get_settings_datum`; `pause_protocol` stops every withdrawal." },
@@ -225,6 +226,13 @@ export const en = {
       resume: "Resume",
       refund: "Refund funder",
       expire: "Recover after expiry",
+      approve: "Approve next milestone",
+    },
+    approval: {
+      chip: "Approval mode",
+      waiting: "Waiting for approval: the funder or the committee approves this milestone before it can be withdrawn.",
+      approved: "Approved: it pays out on its date.",
+      byFunder: "As the funder, you can approve alone.",
     },
     cosign: {
       title: "Committee signature",
@@ -251,6 +259,9 @@ export const en = {
       exampleNote: "You as executor, a 2-of-3 committee and two 2 ADA milestones 5 and 10 minutes from now.",
       useMine: "Use mine",
       summary: "Locks {ada} in {n} milestones, plus network fees.",
+      approval: "Approval mode",
+      approvalNote: "Each milestone waits for an approval from the funder or the committee before it can be withdrawn. Off: it pays out on its date, and the committee can still pause.",
+      jointNote: "Joint committee: pick members from both sides and one neutral party, so neither side can pause or approve alone.",
     },
     tx: {
       building: "Building…",
@@ -294,7 +305,7 @@ export const en = {
       error: "Could not read the history right now.",
       budget: "script budget",
       note: "Each action is decoded from the redeemer the validator ran, read from preprod.",
-      actions: { Open: "Opened", Withdraw: "Tranche withdrawn", Pause: "Paused by the committee", Resume: "Resumed by the committee", Refund: "Refunded to the funder", Expire: "Recovered after expiry", Other: "Transaction" },
+      actions: { Open: "Opened", Withdraw: "Tranche withdrawn", Pause: "Paused by the committee", Resume: "Resumed by the committee", Refund: "Refunded to the funder", Expire: "Recovered after expiry", Approve: "Milestone approved", Other: "Transaction" },
     },
     tour: [
       { target: "view", title: "Three views", text: "Live reads the agreements open on preprod right now, with nothing installed. Sample shows every state with example data. Story replays the agent run step by step." },
