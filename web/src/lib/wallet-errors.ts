@@ -7,7 +7,7 @@
 /** Where in the flow the error happened; the same CIP-30 code means different things per step. */
 export type Stage = "enable" | "read" | "build" | "sign" | "submit";
 
-export type ErrorKind = "declined" | "refused" | "account" | "network" | "signer" | "unsigned" | "build" | "submit" | "read" | "unknown";
+export type ErrorKind = "declined" | "refused" | "account" | "network" | "signer" | "unsigned" | "enable" | "build" | "submit" | "read" | "unknown";
 
 /** Thrown when the wallet is not on a test network. CIP-30 network id: 0 = testnet, 1 = mainnet. */
 export class WrongNetwork extends Error {
@@ -87,5 +87,7 @@ export function explainError(e: unknown, stage: Stage): ExplainedError {
   if (stage === "submit") return { kind: "submit", detail };
   if (stage === "build") return { kind: "build", detail };
   if (stage === "read") return { kind: "read", detail };
+  // A wallet with no account yet, or locked, often answers enable() with nothing usable.
+  if (stage === "enable") return { kind: "enable", detail };
   return { kind: "unknown", detail };
 }

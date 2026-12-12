@@ -540,6 +540,21 @@ test refund_while_paused() {
   run(d, Refund, tx)
 }
 
+// The protocol brake holds withdrawals only: it never traps funds.
+test refund_while_protocol_paused() {
+  let d = t_datum(two_milestones(), Paused)
+  let tx = spend_tx(
+    d,
+    30_000_000,
+    [pay(t_funder, 30_000_000)],
+    [t_m1, t_m2],
+    0,
+    True,
+  )
+    |> helpers.with_settings(True)
+  run(d, Refund, tx)
+}
+
 test refund_while_active_fails() fail {
   let d = t_datum(two_milestones(), Active)
   let tx = spend_tx(
@@ -578,6 +593,20 @@ test expire_after_deadline() {
     10_001,
     True,
   )
+  run(d, Expire, tx)
+}
+
+test expire_while_protocol_paused() {
+  let d = t_datum(two_milestones(), Active)
+  let tx = spend_tx(
+    d,
+    30_000_000,
+    [pay(t_funder, 30_000_000)],
+    [t_funder],
+    10_001,
+    True,
+  )
+    |> helpers.with_settings(True)
   run(d, Expire, tx)
 }
 

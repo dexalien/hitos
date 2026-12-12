@@ -231,7 +231,9 @@ export function Panel() {
       setWallet(api);
       setMe(paymentKeyHash(await api.getChangeAddress()));
     } catch (e) {
-      // CIP-30 rejections are plain objects, not Error: explain them instead of showing nothing.
+      // CIP-30 rejections are plain objects, not Error: explain them instead of showing nothing,
+      // and keep the raw answer in the console for whoever needs to dig.
+      console.error("Wallet connection failed", e);
       setWalletError(t.panel.tx.errors[explainError(e, "enable").kind]);
     }
   };
@@ -315,6 +317,8 @@ export function Panel() {
 
   /** With a wallet that can sign, agreements waiting on the viewer come first. */
   const groups = useMemo(() => {
+    // Sample rows are example data: never label them as agreements on preprod.
+    if (!live) return [{ key: "sample" as const, rows }];
     if (!canSign || !me) return [{ key: "all" as const, rows }];
     // Your move: something to collect, resume or recover now, or a tranche of yours due within a day.
     // Pausing is always open to a member, so it does not count on its own.

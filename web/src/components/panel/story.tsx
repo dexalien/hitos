@@ -10,12 +10,15 @@ import { cn } from "@/lib/utils";
 import { AgreementRow } from "./agreement-row";
 
 const ADA = 1_000_000n;
-const STEP_MS = 3200;
+const STEP_MS = 4500;
 const ease = [0.16, 1, 0.3, 1] as const;
 
 type Frame = { status: Agreement["status"]; left: number; event: "open" | "withdraw" | "pause" | "rejected" | "resume" | "closed" };
 
 // The agent run recorded on preprod (`just agent-demo`), replayed frame by frame.
+// The frame from which each tranche is unlocked: the first before the agent's first withdrawal,
+// the second right when the agent tries while paused, the third before its last withdrawal.
+const UNLOCKS_AT_FRAME = [1, 3, 5];
 const FRAMES: Frame[] = [
   { status: "Active", left: 3, event: "open" },
   { status: "Active", left: 2, event: "withdraw" },
@@ -47,11 +50,11 @@ export function Story({ now }: { now: number }) {
   const agreement = useMemo<Agreement>(() => {
     const h = (c: string) => c.repeat(28);
     const day = 86_400_000;
-    const all = [
-      { amount: 3n * ADA, unlockAt: now - 20 * day },
-      { amount: 3n * ADA, unlockAt: now - 6 * day },
-      { amount: 3n * ADA, unlockAt: now - day },
-    ];
+    // A tranche shows as unlocked only from the frame where the story unlocks it.
+    const all = UNLOCKS_AT_FRAME.map((from, k) => ({
+      amount: 3n * ADA,
+      unlockAt: i >= from ? now - (3 - k) * day : now + (k + 1) * 7 * day,
+    }));
     return {
       funder: h("f0"),
       executor: agentKeys[0] ?? h("a6"),
@@ -61,7 +64,7 @@ export function Story({ now }: { now: number }) {
       expireAt: now + 60 * day,
       status: frame.status,
     };
-  }, [frame, now]);
+  }, [frame, i, now]);
 
   const paid = 3 - frame.left;
   const restart = () => {
@@ -74,13 +77,13 @@ export function Story({ now }: { now: number }) {
       <div className="min-w-0">
         {/* Caption for the current frame. */}
         <div className="min-h-28 border-b border-line pb-5">
-          <AnimatePresence mode="wait">
+          {/* The caption changes with the card, in one quick fade: no exit animation to wait for. */}
+          <AnimatePresence initial={false}>
             <motion.div
               key={i}
-              initial={reduce ? false : { opacity: 0, y: 8 }}
+              initial={reduce ? false : { opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={reduce ? undefined : { opacity: 0, y: -8 }}
-              transition={{ duration: 0.35, ease }}
+              transition={{ duration: 0.2, ease }}
             >
               <p className={cn("label", frame.event === "rejected" ? "text-danger" : frame.event === "pause" ? "text-pause" : "text-accent")}>
                 {i + 1}/{FRAMES.length} · {steps[i].title}
