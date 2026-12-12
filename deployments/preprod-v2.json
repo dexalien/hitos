@@ -17,5 +17,13 @@
   },
   "demo": {
     "approval": "ca1811fedb3ce0d67a68c9c12f1f2f2e0b9ae559e08dd5ca5936a44dce0a8b48"
+  },
+  "sdk": {
+    "token": "7ab782c550cddc413e4e5b382aedf7a371332c7fcbcfd219dc5e05862b8da37d",
+    "Open in approval mode": "f764948ea75b89759eacd83ecf0172d722383bdc0c8913c7d7cf6cad634d2cfb",
+    "Approve (funder)": "e64b254e8959a4ddc2ac6c3b6390eb952db7d7c9f4a4cd586ecef60b2e12e848",
+    "Withdraw": "923b7d2fbdd76bab0d010de86af7955c6037832bdc731da584c06cd6e4de7d13",
+    "Pause (co-signed)": "6679a731d7a067c45ad528833e180fca0813672cac4acef8abfb6d16ac7f18dc",
+    "Refund (2 of 3)": "7dd8c3707d0ed9817073fbb2ce1fd244b06e03e1260c4f69836d2a8c5ba12177"
   }
 }
