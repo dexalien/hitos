@@ -264,6 +264,8 @@ To deploy your own instance, set `MNEMONIC` (a funded preprod test wallet) and `
 | An indexer for agreements | the panel reads every UTxO at the script address, which does not scale to thousands |
 | Partial refunds | split what is left between funder and executor after a dispute |
 | Delivery checks for agents | let an oracle or a reviewer's signature gate a tranche, for agents paid per job |
+| Approval mode | an optional per-milestone sign-off, for programs that want to approve each tranche before it unlocks; optimistic stays the default |
+| Joint committee | one member chosen by each side plus a neutral one, so neither the funder nor the executor controls the outcome |
 
 ## Road to mainnet
 
