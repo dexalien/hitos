@@ -30,6 +30,7 @@ import {
   SettingsRef,
 } from "./contract.js";
 import { bundledBlueprint } from "./blueprint.generated.js";
+import { HITOS_V1_CODE } from "./legacy-v1.js";
 
 // Off-chain bindings for the Hitos validator: optimistic milestone payments
 // with a dispute pause. One script is both the thread-token policy (mint) and
@@ -55,6 +56,10 @@ export type Agreement = {
   /** POSIX ms after which the funder can recover what is left. */
   expireAt: number;
   status: Status;
+  /** Approval mode, fixed at open: each milestone needs an approval before it can be withdrawn. */
+  requireApproval?: boolean;
+  /** Whether the next milestone has been approved (approval mode only). */
+  nextApproved?: boolean;
 };
 
 /** An agreement as it sits on chain: its UTxO, decoded datum and token. */
@@ -63,15 +68,30 @@ export type AgreementUtxo = {
   agreement: Agreement;
   /** Hex asset name of the thread token. */
   tokenName: string;
+  /** Which deployment holds it: 1 is the first (no approval mode), 2 the current. Default 2. */
+  version?: 1 | 2;
 };
 
 /** Spend redeemer indexes, in the order of the on-chain `Action` type. */
-const ACTION = { Withdraw: 0, Pause: 1, Resume: 2, Refund: 3, Expire: 4 } as const;
+const ACTION = { Withdraw: 0, Approve: 1, Pause: 2, Resume: 3, Refund: 4, Expire: 5 } as const;
 export type Action = keyof typeof ACTION;
+/** The first deployment's `Action` type, before `Approve` existed. */
+const ACTION_V1: Partial<Record<Action, number>> = { Withdraw: 0, Pause: 1, Resume: 2, Refund: 3, Expire: 4 };
 
 // ------------------------------- data mapping ---------------------------------
 
-export function agreementToData(a: Agreement) {
+export function agreementToData(a: Agreement, version: 1 | 2 = 2) {
+  if (version === 1) {
+    return mConStr0([
+      a.funder,
+      a.executor,
+      a.members,
+      a.threshold,
+      a.milestones.map((m) => mConStr0([m.amount, m.unlockAt])),
+      a.expireAt,
+      a.status === "Active" ? mConStr0([]) : mConStr1([]),
+    ]);
+  }
   return mConStr0([
     a.funder,
     a.executor,
@@ -80,7 +100,14 @@ export function agreementToData(a: Agreement) {
     a.milestones.map((m) => mConStr0([m.amount, m.unlockAt])),
     a.expireAt,
     a.status === "Active" ? mConStr0([]) : mConStr1([]),
+    bool(a.requireApproval),
+    bool(a.nextApproved),
   ]);
+}
+
+/** Plutus `Bool`: False is constructor 0, True is constructor 1. */
+function bool(b: boolean | undefined) {
+  return b ? mConStr1([]) : mConStr0([]);
 }
 
 type Json = {
@@ -96,7 +123,8 @@ const int = (j: Json | undefined): bigint => BigInt(j?.int ?? NaN);
 export function agreementFromDatum(datumCbor: string): Agreement {
   const json = deserializeDatum<Json>(datumCbor);
   const f = json.fields ?? [];
-  if (Number(json.constructor) !== 0 || f.length !== 7) {
+  // 9 fields since approval mode; 7 in the first deployment, read as approval off.
+  if (Number(json.constructor) !== 0 || (f.length !== 9 && f.length !== 7)) {
     throw new Error("Not a Hitos datum");
   }
   return {
@@ -110,6 +138,8 @@ export function agreementFromDatum(datumCbor: string): Agreement {
     })),
     expireAt: Number(int(f[5])),
     status: Number(f[6].constructor) === 0 ? "Active" : "Paused",
+    requireApproval: f.length === 9 && Number(f[7].constructor) === 1,
+    nextApproved: f.length === 9 && Number(f[8].constructor) === 1,
   };
 }
 
@@ -158,6 +188,8 @@ export class HitosContract {
   /** Address holding every agreement. */
   readonly address: string;
   private readonly networkId: 0 | 1;
+  /** Both deployments, current first: new agreements open on v2, v1 ones keep working. */
+  readonly deployments: { version: 1 | 2; script: string; policyId: string; address: string }[];
 
   constructor(input: HitosContractInput) {
     this.provider = input.provider;
@@ -174,6 +206,20 @@ export class HitosContract {
       code: this.script,
       version: LANGUAGE_VERSION,
     });
+    const v1 = applyParamsToScript(HITOS_V1_CODE, [input.settings.policyId, input.settings.tokenName]);
+    this.deployments = [
+      { version: 2, script: this.script, policyId: this.policyId, address: this.address },
+      {
+        version: 1,
+        script: v1,
+        policyId: resolveScriptHash(v1, LANGUAGE_VERSION),
+        address: this.builder.scriptAddress({ code: v1, version: LANGUAGE_VERSION }),
+      },
+    ];
+  }
+
+  private dep(a: AgreementUtxo) {
+    return this.deployments.find((d) => d.version === (a.version ?? 2))!;
   }
 
   /** Enterprise address of a payment key hash, on this network. */
@@ -185,23 +231,27 @@ export class HitosContract {
     return { code: this.script, version: LANGUAGE_VERSION };
   }
 
-  /** Every agreement at the script address that holds a thread token. */
+  /** Every agreement holding a thread token, at both deployments' addresses. */
   listAgreements = async (): Promise<AgreementUtxo[]> => {
-    const utxos = await this.provider.fetchAddressUTxOs(this.address);
     const found: AgreementUtxo[] = [];
-    for (const utxo of utxos) {
-      const token = utxo.output.amount.find(
-        (a) => a.unit.startsWith(this.policyId) && a.quantity === "1",
-      );
-      if (!token || !utxo.output.plutusData) continue;
-      try {
-        found.push({
-          utxo,
-          agreement: agreementFromDatum(utxo.output.plutusData),
-          tokenName: token.unit.slice(this.policyId.length),
-        });
-      } catch {
-        // Not a well-formed agreement: ignore it.
+    for (const d of this.deployments) {
+      const utxos = await this.provider.fetchAddressUTxOs(d.address);
+      for (const utxo of utxos) {
+        if (utxo.output.address !== d.address) continue;
+        const token = utxo.output.amount.find(
+          (a) => a.unit.startsWith(d.policyId) && a.quantity === "1",
+        );
+        if (!token || !utxo.output.plutusData) continue;
+        try {
+          found.push({
+            utxo,
+            agreement: agreementFromDatum(utxo.output.plutusData),
+            tokenName: token.unit.slice(d.policyId.length),
+            version: d.version,
+          });
+        } catch {
+          // Not a well-formed agreement: ignore it.
+        }
       }
     }
     return found;
@@ -223,7 +273,7 @@ export class HitosContract {
     const seed = utxos[0];
     if (seed === undefined) throw new Error("No UTxOs found in wallet");
     const tokenName = threadTokenName(seed.txHash, seed.outputIndex);
-    const datum = agreementToData({ ...agreement, status: "Active" });
+    const datum = agreementToData({ ...agreement, status: "Active", nextApproved: false });
     const built = await this.builder.build(
       [
         spend.pubKey({ utxo: seed, label: "seed" }),
@@ -250,27 +300,30 @@ export class HitosContract {
   };
 
   private spendPart(a: AgreementUtxo, action: Action) {
+    const index = (a.version ?? 2) === 1 ? ACTION_V1[action] : ACTION[action];
+    if (index === undefined) throw new Error(`${action} is not available on this agreement`);
     return spend.plutus({
       utxo: a.utxo,
-      script: this.scriptInput,
-      redeemer: { data: mConStr(ACTION[action], []) },
+      script: { code: this.dep(a).script, version: LANGUAGE_VERSION },
+      redeemer: { data: mConStr(index, []) },
       label: "agreement",
     });
   }
 
   private burnPart(a: AgreementUtxo) {
     return mint.plutus({
-      script: this.scriptInput,
+      script: { code: this.dep(a).script, version: LANGUAGE_VERSION },
       redeemer: { data: mConStr1([]) },
       assets: { [a.tokenName]: -1n },
     });
   }
 
   private continuation(a: AgreementUtxo, next: Agreement, lovelace: bigint) {
+    const d = this.dep(a);
     return output({
-      address: this.address,
-      value: { lovelace, [this.policyId + a.tokenName]: 1n },
-      datum: { type: "inline", data: agreementToData(next) },
+      address: d.address,
+      value: { lovelace, [d.policyId + a.tokenName]: 1n },
+      datum: { type: "inline", data: agreementToData(next, d.version) },
       label: "agreement",
     });
   }
@@ -303,6 +356,9 @@ export class HitosContract {
         `Milestone not unlocked yet: unlocks at ${new Date(milestone.unlockAt).toISOString()}`,
       );
     }
+    if (a.agreement.requireApproval && !a.agreement.nextApproved) {
+      throw new Error("This milestone needs an approval before it can be withdrawn");
+    }
     const last = rest.length === 0;
     return this.builder.build(
       [
@@ -317,11 +373,29 @@ export class HitosContract {
           ? this.burnPart(a)
           : this.continuation(
               a,
-              { ...a.agreement, milestones: rest },
+              { ...a.agreement, milestones: rest, nextApproved: false },
               this.lovelaceOf(a) - milestone.amount,
             ),
         guard.pubKey({ keyHash: a.agreement.executor }),
         validity({ from: milestone.unlockAt }),
+      ],
+      { payer: this.wallet },
+    );
+  };
+
+  /**
+   * Approval mode: approve the next milestone so the executor can withdraw it
+   * once its date passes. `signers` are either enough committee members to
+   * meet the threshold, or the funder alone.
+   */
+  approve = async (a: AgreementUtxo, signers: string[]): Promise<BuiltTx> => {
+    if (!a.agreement.requireApproval) throw new Error("This agreement is not in approval mode");
+    if (a.agreement.nextApproved) throw new Error("The next milestone is already approved");
+    return this.builder.build(
+      [
+        this.spendPart(a, "Approve"),
+        this.continuation(a, { ...a.agreement, nextApproved: true }, this.lovelaceOf(a)),
+        ...signers.map((keyHash) => guard.pubKey({ keyHash })),
       ],
       { payer: this.wallet },
     );

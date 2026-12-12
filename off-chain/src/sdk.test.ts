@@ -25,3 +25,12 @@ describe("SDK", () => {
     expect(providerFromKey("eyJhbGciOi.koios.token").constructor.name).toBe("KoiosProvider");
   });
 });
+
+describe("Both deployments", () => {
+  it("rebuilds the first deployment's address next to the current one", () => {
+    const hitos = connectHitos({ provider: offline, wallet: {} as never });
+    const v1 = hitos.deployments.find((d) => d.version === 1)!;
+    expect(v1.policyId).toBe("c2167651fa4b47fc898994b949d3c56f40be05060f931734759b963e");
+    expect(v1.address).toBe("addr_test1wrppvaj3lf950lyf3x2tjjwnc4h5p0s9qc8ex9e5wkdev0scklgak");
+  });
+});

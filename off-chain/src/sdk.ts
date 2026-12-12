@@ -32,10 +32,12 @@ export const PREPROD: HitosDeployment = {
     tokenName: "73657474696e6773",
     address: "addr_test1wpnx220u9jh63y8neu9v48ncp8egxludz2nz63kh7hgunwghezvel",
   },
+  // v2, with approval mode. The first deployment (c2167651…) is rebuilt by
+  // HitosContract, so its agreements are listed and acted on too.
   hitos: {
-    scriptHash: "c2167651fa4b47fc898994b949d3c56f40be05060f931734759b963e",
-    address: "addr_test1wrppvaj3lf950lyf3x2tjjwnc4h5p0s9qc8ex9e5wkdev0scklgak",
-    policyId: "c2167651fa4b47fc898994b949d3c56f40be05060f931734759b963e",
+    scriptHash: "a7d595b48c7930d04b2d5659ddddf849eb7c65989c73c58f5d3f0e69",
+    address: "addr_test1wznat9d533unp5zt94t9nhwalpy7klr9nzw883v0t5lsu6gvydm3q",
+    policyId: "a7d595b48c7930d04b2d5659ddddf849eb7c65989c73c58f5d3f0e69",
   },
 };
 
