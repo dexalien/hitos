@@ -11,8 +11,8 @@ use cardano/transaction.{
 use contracts_library/smart_wallet/checks.{members_signed}
 use helpers
 use hitos/types.{
-  Action, Active, Close, Expire, HitosDatum, Milestone, MintAction, Open, Pause,
-  Paused, Refund, Resume, Withdraw,
+  Action, Active, Approve, Close, Expire, HitosDatum, Milestone, MintAction,
+  Open, Pause, Paused, Refund, Resume, Withdraw,
 }
 use protocol_settings
 
@@ -95,12 +95,13 @@ validator hitos(settings_policy: PolicyId, settings_token_name: AssetName) {
               own_address,
               own_hash,
               token_name,
-              HitosDatum { ..datum, milestones: rest },
+              HitosDatum { ..datum, milestones: rest, next_approved: False },
               in_lovelace - milestone.amount,
             )
         }
         and {
           datum.status == Active,
+          !datum.require_approval || datum.next_approved,
           !settings.pause_protocol,
           signed_by(tx, datum.executor),
           starts_at_or_after(tx.validity_range, milestone.unlock_at),
@@ -108,6 +109,21 @@ validator hitos(settings_policy: PolicyId, settings_token_name: AssetName) {
           closes_out,
         }
       }
+      // Approval mode: the committee or the funder approves the next milestone.
+      Approve -> and {
+          datum.require_approval,
+          !datum.next_approved,
+          datum.status == Active,
+          committee_signed || signed_by(tx, datum.funder),
+          continues(
+            tx,
+            own_address,
+            own_hash,
+            token_name,
+            HitosDatum { ..datum, next_approved: True },
+            in_lovelace,
+          ),
+        }
       Pause -> and {
           datum.status == Active,
           committee_signed,
@@ -186,6 +202,7 @@ pub fn well_formed(datum: HitosDatum) -> Bool {
     datum.threshold > 0,
     datum.threshold <= list.length(list.unique(datum.members)),
     datum.status == Active,
+    !datum.next_approved,
   }
 }
 
@@ -286,6 +303,17 @@ fn t_datum(milestones: List<Milestone>, status) -> HitosDatum {
     milestones,
     expire_at: 10_000,
     status,
+    require_approval: False,
+    next_approved: False,
+  }
+}
+
+/// An agreement in approval mode; `approved` says whether the next milestone is.
+fn t_adatum(milestones: List<Milestone>, approved: Bool) -> HitosDatum {
+  HitosDatum {
+    ..t_datum(milestones, Active),
+    require_approval: True,
+    next_approved: approved,
   }
 }
 
@@ -482,6 +510,93 @@ test fake_agreement_without_token_fails() fail {
   run(d, Withdraw, Transaction { ..tx, inputs: [fake] })
 }
 
+// Approval mode ------------------------------------------------------------------
+
+fn approve_tx(from: HitosDatum, to: HitosDatum, signers) {
+  spend_tx(
+    from,
+    30_000_000,
+    [agreement_output(to, 30_000_000)],
+    signers,
+    0,
+    False,
+  )
+}
+
+test approve_by_two_of_three() {
+  let d = t_adatum(two_milestones(), False)
+  run(d, Approve, approve_tx(d, t_adatum(two_milestones(), True), [t_m1, t_m2]))
+}
+
+test approve_by_funder() {
+  let d = t_adatum(two_milestones(), False)
+  run(d, Approve, approve_tx(d, t_adatum(two_milestones(), True), [t_funder]))
+}
+
+test approve_by_one_member_fails() fail {
+  let d = t_adatum(two_milestones(), False)
+  run(d, Approve, approve_tx(d, t_adatum(two_milestones(), True), [t_m1]))
+}
+
+test approve_by_executor_fails() fail {
+  let d = t_adatum(two_milestones(), False)
+  run(d, Approve, approve_tx(d, t_adatum(two_milestones(), True), [t_executor]))
+}
+
+test approve_without_approval_mode_fails() fail {
+  let d = t_datum(two_milestones(), Active)
+  run(
+    d,
+    Approve,
+    approve_tx(d, HitosDatum { ..d, next_approved: True }, [t_funder]),
+  )
+}
+
+test approve_twice_fails() fail {
+  let d = t_adatum(two_milestones(), True)
+  run(d, Approve, approve_tx(d, d, [t_funder]))
+}
+
+test approve_while_paused_fails() fail {
+  let d = HitosDatum { ..t_adatum(two_milestones(), False), status: Paused }
+  run(
+    d,
+    Approve,
+    approve_tx(d, HitosDatum { ..d, next_approved: True }, [t_funder]),
+  )
+}
+
+test approve_changing_the_schedule_fails() fail {
+  let d = t_adatum(two_milestones(), False)
+  run(d, Approve, approve_tx(d, t_adatum(rest(), True), [t_funder]))
+}
+
+fn approved_withdraw_tx(from: HitosDatum, to: HitosDatum) {
+  spend_tx(
+    from,
+    30_000_000,
+    [pay(t_executor, 10_000_000), agreement_output(to, 20_000_000)],
+    [t_executor],
+    1_000,
+    False,
+  )
+}
+
+test withdraw_approved_milestone() {
+  let d = t_adatum(two_milestones(), True)
+  run(d, Withdraw, approved_withdraw_tx(d, t_adatum(rest(), False)))
+}
+
+test withdraw_unapproved_milestone_fails() fail {
+  let d = t_adatum(two_milestones(), False)
+  run(d, Withdraw, approved_withdraw_tx(d, t_adatum(rest(), False)))
+}
+
+test withdraw_keeping_the_approval_fails() fail {
+  let d = t_adatum(two_milestones(), True)
+  run(d, Withdraw, approved_withdraw_tx(d, t_adatum(rest(), True)))
+}
+
 // Pause, Resume, Refund ---------------------------------------------------------
 
 fn status_tx(from, to, signers) {
@@ -660,6 +775,14 @@ test open_token_elsewhere_fails() fail {
       address.from_verification_key(t_funder),
     ),
   )
+}
+
+test open_in_approval_mode() {
+  run_open(open_tx(t_adatum(two_milestones(), False), 30_000_000, t_script()))
+}
+
+test open_preapproved_fails() fail {
+  run_open(open_tx(t_adatum(two_milestones(), True), 30_000_000, t_script()))
 }
 
 test open_unordered_milestones_fails() fail {
