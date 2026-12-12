@@ -106,93 +106,159 @@ export function AgreementRow({
   const secondary = actions.filter((x) => x !== "withdraw" && x !== "resume" && x !== "approve");
   const nextAmount = next ? fmt.ada(next.amount) : "";
 
+  // "30 ADA" → a big figure and a quiet unit.
+  const [amountNum, amountUnit] = (() => {
+    const str = fmt.ada(lovelace);
+    const i = str.lastIndexOf(" ");
+    return i > 0 ? [str.slice(0, i), str.slice(i + 1)] : [str, ""];
+  })();
+  // The status rail on the left edge: mint while it flows, amber while paused,
+  // dashed mint while it waits for an approval.
+  const rail = paused ? "pause" : needsApproval ? "approval" : "active";
+  const tag = "label inline-flex items-center gap-1.5 text-ink-soft";
+
   return (
     <li
       ref={ref}
       className={cn(
-        "scroll-mt-24 rounded-2xl border bg-surface/40 p-5 transition-colors duration-700 sm:p-6",
-        fresh ? "border-accent/60 bg-accent/5" : "border-line",
+        "relative scroll-mt-24 border-t border-line py-8 pl-5 transition-colors duration-700 ease-soft sm:py-10 sm:pl-8",
+        fresh && "bg-accent/[0.04]",
       )}
     >
-      <div className="grid gap-6 md:grid-cols-[1fr_15rem] md:gap-8">
+      <span
+        aria-hidden
+        className={cn(
+          "absolute top-8 bottom-8 left-0 w-[3px] rounded-full sm:top-10 sm:bottom-10",
+          rail === "pause" ? "bg-pause" : rail === "active" ? "bg-accent" : "",
+          fresh && "shadow-[0_0_14px_var(--color-accent)]",
+        )}
+        style={
+          rail === "approval"
+            ? { backgroundImage: "repeating-linear-gradient(180deg, var(--color-accent) 0 6px, transparent 6px 11px)" }
+            : undefined
+        }
+      />
+      <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_16rem] md:gap-12">
         {/* What it is: state, money and the milestone line. */}
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <span
               data-tour="status"
-              className={cn("label rounded-full px-2.5 py-1", paused ? "bg-pause/15 text-pause" : "bg-accent/15 text-accent")}
+              className={cn("label inline-flex items-center gap-2 font-medium", paused ? "text-pause" : "text-accent")}
             >
+              {/* The shape says the state too, not only the colour. */}
+              {paused ? (
+                <span aria-hidden className="inline-flex gap-[3px]">
+                  <span className="h-2.5 w-[3px] bg-pause" />
+                  <span className="h-2.5 w-[3px] bg-pause" />
+                </span>
+              ) : (
+                <span aria-hidden className="size-2 rounded-full bg-accent" />
+              )}
               {t.panel.status[a.status]}
             </span>
-            {fresh ? <span className="label rounded-full bg-accent px-2.5 py-1 text-canvas">{t.panel.new}</span> : null}
+            {fresh ? <span className="label rounded-sm bg-accent px-1.5 py-0.5 text-canvas">{t.panel.new}</span> : null}
             {isAgent ? (
-              <span className="label inline-flex items-center gap-1 rounded-full bg-wash px-2.5 py-1 text-ink">
-                <Bot className="size-3" aria-hidden />
+              <span className={cn(tag, "text-ink")}>
+                <Bot className="size-3.5" aria-hidden />
                 {t.panel.agent.badge}
               </span>
             ) : null}
+            {a.requireApproval ? <span className={cn(tag, "text-accent")}>◇ {t.panel.approval.chip}</span> : null}
             {demo ? (
-              <span title={t.panel.demoWallet} className="label cursor-help rounded-full border border-dashed border-line px-2.5 py-1 text-ink-soft">
+              <span title={t.panel.demoWallet} className={cn(tag, "cursor-help underline decoration-dashed decoration-line underline-offset-4")}>
                 {t.panel.demoChip}
               </span>
             ) : null}
-            {a.requireApproval ? (
-              <span className="label rounded-full border border-accent/50 px-2.5 py-1 text-accent">{t.panel.approval.chip}</span>
-            ) : null}
             {roles.length > 0 ? (
-              <span className="label rounded-full border border-line px-2.5 py-1 text-ink-soft">
-                {t.panel.youAre} {roles.join(" · ")}
+              <span className="label text-ink-soft md:ml-auto">
+                {t.panel.youAre} <span className="text-ink">{roles.join(" · ")}</span>
               </span>
             ) : null}
           </div>
 
-          <p className="mt-4 flex items-baseline gap-3">
-            <span className="font-mono text-3xl text-ink">{fmt.ada(lovelace)}</span>
-            <span className="text-sm text-ink-soft">
+          <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <span className="font-mono text-[clamp(2.6rem,7vw,3.6rem)] leading-none tracking-tight text-ink tabular-nums">
+              {amountNum}
+            </span>
+            {amountUnit ? <span className="font-mono text-lg text-ink-soft">{amountUnit}</span> : null}
+            <span className="label basis-full pt-2 text-ink-soft sm:basis-auto sm:pt-0 sm:pl-2">
               {t.panel.fields.locked} · {(a.milestones.length === 1 ? t.panel.leftOne : t.panel.leftMany).replace("{n}", String(a.milestones.length))}
             </span>
           </p>
 
-          {/* Milestone line: what is left, the next one highlighted. */}
-          <ol data-tour="milestones" className="mt-6 flex items-center gap-0" aria-label={t.panel.fields.milestones}>
+          {/* Milestone line: the gates still ahead, the next one lit. */}
+          <ol
+            data-tour="milestones"
+            className="mt-9 grid gap-0"
+            style={{ gridTemplateColumns: `repeat(${Math.max(a.milestones.length, 1)}, minmax(0, 1fr))` }}
+            aria-label={t.panel.fields.milestones}
+          >
             {a.milestones.map((m, i) => {
               const isNext = i === 0;
               const unlocked = m.unlockAt <= now;
+              const held = paused || protocolPaused;
+              const last = i === a.milestones.length - 1;
               return (
-                <li key={i} className="flex min-w-0 flex-1 items-center">
-                  <div className="flex min-w-0 flex-col items-start gap-2">
-                    <span
-                      className={cn(
-                        "size-3.5 rounded-full border-2",
-                        isNext && paused
-                          ? "border-pause bg-pause"
-                          : isNext && unlocked
-                            ? "border-accent bg-accent"
-                            : isNext
-                              ? "border-accent"
-                              : unlocked
-                                ? "border-accent bg-accent/30"
-                                : "border-line",
-                      )}
-                    />
-                    <span className="flex items-baseline gap-2">
-                      <span className={cn("font-mono text-xs", isNext ? "text-ink" : "text-ink-soft")}>{fmt.ada(m.amount)}</span>
-                      {/* Every unlocked tranche says so in words, not only by the dot's fill. */}
-                      {unlocked ? (
-                        <span className={cn("label text-[10px]", paused || protocolPaused ? "text-pause" : "text-accent")}>
-                          · {t.panel.dueShort}
+                <li key={i} className="relative min-w-0 pr-3">
+                  <div className="relative flex h-7 items-center">
+                    {/* The track to the next gate: solid once this gate is open, dashed while it waits. */}
+                    {!last ? (
+                      <span
+                        aria-hidden
+                        className={cn(
+                          "absolute top-1/2 right-0 left-7 -translate-y-1/2 border-t",
+                          unlocked && !held && !(isNext && needsApproval) ? "border-accent/50" : "border-dashed border-line",
+                        )}
+                      />
+                    ) : null}
+                    {isNext && paused ? (
+                      <span className="relative grid size-7 place-items-center rounded-full border-2 border-pause bg-pause/15">
+                        <span aria-hidden className="inline-flex gap-[3px]">
+                          <span className="h-2.5 w-[3px] bg-pause" />
+                          <span className="h-2.5 w-[3px] bg-pause" />
                         </span>
-                      ) : null}
-                    </span>
-                    <span className="text-[11px] text-ink-soft" title={fmt.date(m.unlockAt)}>
-                      {/* Within two days the hour matters: two tranches on the same day must not read alike. */}
-                      <span className="sm:hidden">
-                        {Math.abs(m.unlockAt - now) < 2 * 86_400_000 ? fmt.dayTime(m.unlockAt) : fmt.day(m.unlockAt)}
                       </span>
-                      <span className="hidden sm:inline">{fmt.date(m.unlockAt)}</span>
-                    </span>
+                    ) : isNext && needsApproval ? (
+                      <span className="relative grid size-7 place-items-center rounded-full border-2 border-dashed border-accent">
+                        <span aria-hidden className="size-2 rotate-45 border border-accent" />
+                      </span>
+                    ) : isNext && unlocked ? (
+                      <span
+                        className={cn(
+                          "relative size-7 rounded-full border-2",
+                          held ? "border-pause bg-pause/80" : "border-accent bg-accent shadow-[0_0_0_6px_oklch(0.86_0.13_168/0.14)]",
+                        )}
+                      />
+                    ) : isNext ? (
+                      <span className="relative grid size-7 place-items-center rounded-full border-2 border-accent">
+                        <span aria-hidden className="size-2 rounded-full bg-accent/60" />
+                      </span>
+                    ) : (
+                      <span
+                        className={cn(
+                          "relative ml-1.5 size-4 rounded-full border-2",
+                          unlocked ? (held ? "border-pause/70 bg-pause/40" : "border-accent/70 bg-accent/40") : "border-line bg-canvas",
+                        )}
+                      />
+                    )}
                   </div>
-                  {i < a.milestones.length - 1 ? <span className="mx-3 mb-10 h-px flex-1 bg-line" /> : null}
+                  <p className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                    <span className={cn("font-mono tabular-nums", isNext ? "text-base text-ink" : "text-sm text-ink-soft")}>{fmt.ada(m.amount)}</span>
+                    {/* Every unlocked tranche says so in words, not only by the gate's fill. */}
+                    {isNext && needsApproval && unlocked ? (
+                      <span className="label text-[10px] text-accent">{t.panel.approval.short}</span>
+                    ) : unlocked ? (
+                      <span className={cn("label text-[10px]", held ? "text-pause" : "text-accent")}>{t.panel.dueShort}</span>
+                    ) : null}
+                  </p>
+                  <p className="mt-1 text-[11px] text-ink-soft" title={fmt.date(m.unlockAt)}>
+                    {/* Within two days the hour matters: two tranches on the same day must not read alike. */}
+                    <span className="sm:hidden">
+                      {Math.abs(m.unlockAt - now) < 2 * 86_400_000 ? fmt.dayTime(m.unlockAt) : fmt.day(m.unlockAt)}
+                    </span>
+                    <span className="hidden sm:inline">{fmt.date(m.unlockAt)}</span>
+                  </p>
                 </li>
               );
             })}
@@ -200,7 +266,7 @@ export function AgreementRow({
         </div>
 
         {/* What you can do: the main action first and large, the rest below it. */}
-        <aside className="flex flex-col gap-3 md:border-l md:border-line md:pl-8">
+        <aside className="flex flex-col gap-4 border-t border-line pt-6 md:border-t-0 md:border-l md:pt-1 md:pl-8">
           {primary.map((act) => (
             <button
               key={act}
@@ -213,32 +279,32 @@ export function AgreementRow({
             </button>
           ))}
           {waitingToWithdraw ? (
-            <div className="rounded-2xl border border-dashed border-accent/50 px-4 py-3 text-center">
-              <p className="text-sm text-accent">{t.panel.withdrawIn.replace("{t}", left(next.unlockAt - now))}</p>
-              <p className="mt-1 text-xs text-ink-soft">{nextAmount}</p>
+            <div>
+              <p className="label text-ink-soft">{nextAmount}</p>
+              <p className="mt-2 font-mono text-2xl leading-tight text-accent">{t.panel.withdrawIn.replace("{t}", left(next.unlockAt - now))}</p>
             </div>
           ) : null}
           {!waitingToWithdraw && primary.length === 0 && next && !paused && next.unlockAt > now ? (
-            <p className="text-sm text-ink-soft">
-              {t.panel.fields.next}
-              <span className="mt-1 block text-accent">{t.panel.unlocksIn.replace("{t}", left(next.unlockAt - now))}</span>
-            </p>
+            <div>
+              <p className="label text-ink-soft">{t.panel.fields.next}</p>
+              <p className="mt-2 font-mono text-2xl leading-tight text-ink">{t.panel.unlocksIn.replace("{t}", left(next.unlockAt - now))}</p>
+            </div>
           ) : null}
           {!waitingToWithdraw && primary.length === 0 && next && !paused && next.unlockAt <= now && !heldByBrake && !needsApproval && me !== a.executor ? (
-            <p className="text-sm text-ink-soft">
-              {t.panel.dueNow}
-              <span className="mt-1 block text-accent">{t.panel.dueNowNote.replace("{ada}", nextAmount)}</span>
-            </p>
+            <div>
+              <p className="label text-accent">{t.panel.dueNow}</p>
+              <p className="mt-2 text-sm leading-relaxed text-ink-soft">{t.panel.dueNowNote.replace("{ada}", nextAmount)}</p>
+            </div>
           ) : null}
           {needsApproval ? (
-            <p className="border-l-2 border-accent pl-3 text-sm text-ink-soft">
+            <p className="border-l-2 border-dashed border-accent pl-3 text-sm leading-relaxed text-ink-soft">
               {t.panel.approval.waiting}
               {me === a.funder ? <span className="mt-1 block text-accent">{t.panel.approval.byFunder}</span> : null}
             </p>
           ) : null}
           {a.requireApproval && a.nextApproved && !paused ? <p className="text-sm text-accent">{t.panel.approval.approved}</p> : null}
-          {paused && primary.length === 0 ? <p className="text-sm text-pause">{t.panel.pausedNote}</p> : null}
-          {heldByBrake ? <p className="border-l-2 border-pause pl-3 text-sm text-pause">{t.panel.brake.held}</p> : null}
+          {paused && primary.length === 0 ? <p className="border-l-2 border-pause pl-3 text-sm leading-relaxed text-pause">{t.panel.pausedNote}</p> : null}
+          {heldByBrake ? <p className="border-l-2 border-pause pl-3 text-sm leading-relaxed text-pause">{t.panel.brake.held}</p> : null}
           {secondary.length > 0 ? (
             <div className="flex flex-wrap gap-2">
               {secondary.map((act) => (
@@ -261,7 +327,7 @@ export function AgreementRow({
       </div>
 
       {isAgent ? (
-        <p className={cn("mt-5 flex items-center gap-2 text-sm", paused ? "text-pause" : "text-ink-soft")}>
+        <p className={cn("mt-7 flex items-center gap-2 text-sm", paused ? "text-pause" : "text-ink-soft")}>
           <Bot className="size-4 shrink-0" aria-hidden />
           {paused ? t.panel.agent.paused : t.panel.agent.active}
         </p>
@@ -272,14 +338,14 @@ export function AgreementRow({
         type="button"
         onClick={() => setDetails(!details)}
         aria-expanded={details}
-        className="label mt-4 inline-flex min-h-11 items-center gap-2 text-ink-soft transition-colors duration-200 ease-soft hover:text-ink"
+        className="label mt-5 inline-flex min-h-11 items-center gap-2 text-ink-soft transition-colors duration-200 ease-soft hover:text-ink"
       >
         <ChevronDown className={cn("size-4 transition-transform duration-200 ease-soft", details && "rotate-180")} aria-hidden />
         {t.panel.details}
       </button>
       {details ? (
-        <div className="mt-2 border-t border-line pt-4">
-          <dl data-tour="parties" className="grid gap-x-8 gap-y-2 text-sm sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-2 border-t border-dashed border-line pt-5">
+          <dl data-tour="parties" className="grid gap-x-8 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
             <div className="flex justify-between gap-3 sm:block">
               <dt className="label text-ink-soft">{t.panel.fields.funder}</dt>
               <dd className="sm:mt-1">{who(a.funder)}</dd>
@@ -358,7 +424,7 @@ function History({ tokenName, version }: { tokenName: string; version: 1 | 2 }) 
         {t.panel.history.title}
       </button>
       {open ? (
-        <div className="mt-2 rounded-2xl border border-line bg-surface/60 p-4 sm:p-5">
+        <div className="mt-2 rounded-xl bg-surface/50 p-4 sm:p-5">
           {error ? <p className="text-sm text-danger">{t.panel.history.error}</p> : null}
           {!rows && !error ? <p className="text-sm text-ink-soft">{t.panel.history.loading}</p> : null}
           {rows ? (

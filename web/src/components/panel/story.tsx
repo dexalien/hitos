@@ -116,14 +116,14 @@ export function Story({ now }: { now: number }) {
               initial={reduce ? false : { opacity: 0, scale: 0.98 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.5, ease }}
-              className="mt-5 rounded-2xl border border-accent/40 bg-accent/5 p-8 text-center"
+              className="mt-5 border-y border-accent/40 bg-accent/[0.04] p-10 text-center"
             >
               <Check className="mx-auto size-8 text-accent" aria-hidden />
               <p className="mt-3 font-display text-2xl font-bold">{fmt.ada(9n * ADA)}</p>
               <p className="mt-2 text-ink-soft">{t.panel.story.closed}</p>
             </motion.div>
           ) : (
-            <ul>
+            <ul className="border-b border-line">
               <AgreementRow tokenName={"c96ae7cf275b9090413f4ad237407617e5a5810f3feb636662fdb6a09665a53b"} agreement={agreement} lovelace={BigInt(frame.left) * 3n * ADA} me={null} now={now} />
             </ul>
           )}

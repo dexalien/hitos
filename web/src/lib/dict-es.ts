@@ -222,6 +222,7 @@ export const es: Dict = {
       waiting: "Esperando aprobación: el financista o el comité aprueban este hito antes de que se pueda cobrar.",
       approved: "Aprobado: se paga en su fecha.",
       byFunder: "Como financista, podés aprobar solo.",
+      short: "falta aprobación",
     },
     cosign: {
       title: "Firma del comité",
@@ -288,6 +289,7 @@ export const es: Dict = {
     leftMany: "quedan {n} hitos",
     pausedNote: "Pausado por el comité: no se puede cobrar nada hasta que se reanude.",
     demoChip: "Billetera demo",
+    stats: { agreements: "Acuerdos", locked: "Bloqueado", brake: "Freno del protocolo", on: "Activo", off: "Apagado", network: "Red" },
     groups: { mine: "Te toca", rest: "Otros acuerdos", all: "Acuerdos en preprod", sample: "Acuerdos de ejemplo" },
     demoWallet: "Demo: acá una sola billetera de prueba tiene todos los roles, así una persona puede firmarlos todos. En un acuerdo real cada rol es una persona distinta.",
     unlocksIn: "se habilita en {t}",
