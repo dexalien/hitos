@@ -8,6 +8,8 @@
   <b>Paid by milestone. Paused by people.</b><br/>
   <a href="https://hitos-ten.vercel.app">Live app</a> ·
   <a href="https://hitos-ten.vercel.app/docs">Technical docs</a> ·
+  Pitch <a href="docs/pitch.md">EN</a> / <a href="docs/pitch.es.md">ES</a> ·
+  Business model <a href="docs/business-model.md">EN</a> / <a href="docs/business-model.es.md">ES</a> ·
   <a href="https://hitos-ten.vercel.app/llms.txt">llms.txt</a> ·
   <a href="https://preprod.cardanoscan.io/address/addr_test1wrppvaj3lf950lyf3x2tjjwnc4h5p0s9qc8ex9e5wkdev0scklgak">The contract on Cardanoscan</a>
 </p>
@@ -178,7 +180,7 @@ To follow one agreement, open the [thread-token policy](https://preprod.cardanos
 flowchart LR
   W["CIP-30 wallet<br/>Lace, Eternl"] --> F["Web app<br/>Next.js"]
   F --> O["Off-chain<br/>MeshJS 2"]
-  O --> P["Cardano preprod<br/>Blockfrost / Koios"]
+  O --> P["Cardano preprod<br/>Koios / Demeter"]
   P --> V["Hitos validator<br/>Aiken"]
   V --> S["Settings<br/>ContractsLibrary"]
 ```
@@ -203,7 +205,7 @@ The CIP-57 blueprint is the only interface between on-chain and off-chain: the o
 
 1. Open https://hitos-ten.vercel.app/app. **How it works** starts a short guided tour that labels each part of the screen. With no wallet and no key, **Live · preprod** lists the agreements open at the script address, read through a public indexer: one run by a person and one whose executor is the agent, paused by the committee. **Sample** shows fixed example data, and **▶ Story** replays the agent run step by step, including the rejected withdrawal. Under each live agreement, **On-chain history** lists every transaction that moved it, with the action decoded from the redeemer the validator ran and the script budget it used.
 2. To act on real agreements, install Lace or Eternl, switch it to **preprod**, and get test ADA from the [Cardano testnet faucet](https://docs.cardano.org/cardano-testnets/tools/faucet).
-3. Paste a preprod key in **Provider key**: a [Blockfrost](https://blockfrost.io) project ID, a [Demeter](https://demeter.run) Blockfrost-port key or a [Koios](https://koios.rest) token. It stays in your browser.
+3. Paste a preprod key in **Provider key**: a [Demeter](https://demeter.run) key or a [Koios](https://koios.rest) token (a Blockfrost project ID also works). It stays in your browser.
 4. Press **Connect wallet**. Each agreement now shows only the buttons your key can use in it.
 5. Open **New agreement** with your own key hash as executor (shown at the top of the panel), three committee key hashes, and a first milestone a few minutes ahead. When its date passes, **Withdraw next milestone** appears.
 6. For a committee action, the first member presses **Pause**, picks the second member and signs, then copies the partially signed transaction to them. The second member pastes it under **Co-sign a transaction**, signs and submits.
@@ -238,7 +240,7 @@ Requirements: Node ≥ 22, [just](https://github.com/casey/just), Aiken 1.1, and
 ```bash
 just build        # on-chain first, then the off-chain library that bundles the blueprint
 just test         # aiken check, off-chain tests and the devnet end-to-end tests
-cp web/.env.example web/.env.local   # NEXT_PUBLIC_PROVIDER_KEY: a preprod Blockfrost, Demeter or Koios key
+cp web/.env.example web/.env.local   # NEXT_PUBLIC_PROVIDER_KEY: a preprod Demeter or Koios key
 just frontend     # http://localhost:3000
 ```
 
