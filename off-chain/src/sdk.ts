@@ -55,7 +55,9 @@ export function providerFromKey(key: string): GiftCardProvider {
   }
   if (k.startsWith("preprod")) return new BlockfrostProvider(k);
   if (k.startsWith("https://")) return new BlockfrostProvider(k.replace(/\/$/, ""));
-  return new KoiosProvider("preprod", k);
+  // No key: public Koios. An empty token would send a bare "Bearer" header,
+  // which Koios refuses (403) and Mesh reports as an empty address.
+  return k ? new KoiosProvider("preprod", k) : new KoiosProvider("preprod");
 }
 
 export type ConnectHitosInput = {

@@ -48,7 +48,7 @@ export function makeProvider(key: string) {
   if (k.startsWith("blockfrost") || k.startsWith("dmtr_")) {
     return new BlockfrostProvider(`https://${k}.cardano-preprod.blockfrost-m1.demeter.run/api/v0`);
   }
-  return new KoiosProvider("preprod", k);
+  return k ? new KoiosProvider("preprod", k) : new KoiosProvider("preprod");
 }
 
 export const PROVIDER_STORAGE = "hitos.providerKey";
