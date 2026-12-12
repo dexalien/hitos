@@ -18,7 +18,7 @@
   <a href="https://hitos-ten.vercel.app"><img src="docs/media/cover.png" alt="Hitos: paid by milestone, paused by people. ADA flows along a line of milestone gates; three gates are open and the fourth is amber, paused by the committee." width="820" /></a>
 </p>
 
-**Optimistic milestone payments on Cardano, for people or AI agents.** A funder locks a budget once, split into dated milestones. The executor withdraws each tranche once its date has passed, with nobody approving it. If something goes wrong, a 2-of-3 committee can pause the agreement before the next tranche and then resume it or refund the funder, and a protocol-wide brake can stop every withdrawal at once. Every rule is enforced by one Aiken validator on preprod, and every step is a transaction anyone can read.
+**Optimistic milestone payments on Cardano, for people or automated agents.** A funder locks a budget once, split into dated milestones. The executor withdraws each tranche once its date has passed, with nobody approving it. If something goes wrong, a 2-of-3 committee can pause the agreement before the next tranche and then resume it or refund the funder, and a protocol-wide brake can stop every withdrawal at once. Every rule is enforced by one Aiken validator on preprod, and every step is a transaction anyone can read.
 
 Built at the Cardano DevX Hackathon (10–13 Dec 2026), scaffolded with cardano-init and composed with ContractsLibrary.
 
@@ -61,6 +61,16 @@ Paying for work in instalments means one side has to trust the other:
 - **A plain time-lock** removes the client's discretion but also removes any brake: once the date passes, the money goes, whatever happened.
 
 Hitos is optimistic: money moves on its own by default, and a small committee holds a single lever. It cannot redirect funds or change the schedule. It can only stop the next tranche, and then either resume or send what is left back to the funder.
+
+## Why not vesting and a multisig?
+
+| Tool | What it does well | What it misses |
+|---|---|---|
+| Vesting or a time-lock | pays on schedule with nobody in the loop | no brake: once the date passes, the money goes, whatever happened |
+| A multisig that approves each payment | full control over every tranche | someone has to sign every payment by hand; for a program with 20 teams and 3 milestones each that is 60 approvals, and approving is the bottleneck in small programs |
+| Hitos | pays on schedule by default, and the same 2-of-3 signature is needed only for the exceptions: pause, resume, refund | a sign-off on every tranche, for programs that want one: that is the optional approval mode, next |
+
+Hitos is optimistic on purpose: it flips the burden. Instead of people approving every payment, money flows on its dates and people step in only when something goes wrong. Expiry guarantees the funder gets back whatever is left even if nobody acts. Programs that want to sign off each tranche can do so with the approval mode in [What comes next](#what-comes-next).
 
 ## Words used here
 
@@ -122,11 +132,25 @@ Each one is enforced by the validator and covered by a named test in [`on-chain/
 
 `aiken check` runs 37 tests: 30 for Hitos and 7 from the template.
 
+## Trust model and known limits
+
+What each power can and cannot do, and the limits we know of, with how each one is handled.
+
+| Power or limit | What it means | How it is handled |
+|---|---|---|
+| The committee can refund what is left | two members can send every tranche not yet withdrawn back to the funder, even if the executor has delivered work whose date has not come | what was withdrawn stays withdrawn, and the committee is written into the agreement when it opens, so the executor sees who holds the brake before doing any work; a [joint committee](#what-comes-next) with one member per side and a neutral one is next |
+| The protocol brake | whoever holds the Settings key can stop withdrawals in every agreement at once | it only holds withdrawals: it never moves funds, and refunds and expiry keep working (tested). On preprod it is a test key; on mainnet it moves to a hardware wallet ([Road to mainnet](#road-to-mainnet)) |
+| A pause stops the whole agreement | the committee cannot pause one milestone and let the others through | a deliberate simplification for a small validator; a per-milestone pause is in [What comes next](#what-comes-next) |
+| Payments in ADA only | a long agreement carries the ADA price risk | native-token and stablecoin milestones are next |
+| No audit yet | the validator has 30 tests of its own and an end-to-end devnet run of every branch, but no external review | the audit comes before any mainnet funds |
+
 ## An agent as executor
 
 The executor does not have to be a person. [`off-chain/src/agent.ts`](off-chain/src/agent.ts) is a wallet that watches its agreements and collects each tranche as soon as it unlocks, with nobody in the loop. It never checks the pause itself: the validator does. While the committee holds an agreement paused, the agent's withdrawal fails script evaluation and cannot be submitted, so the brake does not depend on the agent behaving.
 
 This is the safety model for autonomous executors. Instead of trusting an agent because of who runs it, Hitos bounds what it can do: the datum is a small policy written for one agreement between a funder and an executor. The agent works unattended within that policy, the validator rejects anything outside it, and a 2-of-3 committee supervises and can stop it at any time. The same contract serves a contractor paid per delivery and a bot paid per job.
+
+Nothing here is specific to AI, and that is the point: a cron job, a bot or an AI agent is bounded the same way. Whatever the executor runs on, the contract limits what it can take, and people keep the brake.
 
 Run on preprod with `just agent-demo` (watch mode: `just agent`):
 
@@ -230,7 +254,7 @@ If signing fails with "channel … was shutdown", Chrome put the tab to sleep wh
 | 2 | 0:20 | "How it works", steps 1–2 | The funder locks the budget once; the executor withdraws when the date passes. Nobody approves it. |
 | 3 | 0:40 | Steps 3–5 | Two of three members pause on a dispute, then resume or refund. The Settings brake stops everything at once. |
 | 4 | 1:00 | `/app`, Live, On-chain history | Real agreements on preprod, read with no wallet. Each step is decoded from the redeemer the validator ran. |
-| 5 | 1:20 | `/app`, ▶ Story | The executor can be an AI agent. It collects on its own; when the committee pauses, its withdrawal is rejected by the validator. |
+| 5 | 1:20 | `/app`, ▶ Story | The executor can be an automated agent. It collects on its own; when the committee pauses, its withdrawal is rejected by the validator. |
 | 6 | 1:45 | README, guardrails table | Every rule has a test, and every branch ran end to end on a devnet. |
 
 ## Run it locally
@@ -265,6 +289,7 @@ To deploy your own instance, set `MNEMONIC` (a funded preprod test wallet) and `
 | Partial refunds | split what is left between funder and executor after a dispute |
 | Delivery checks for agents | let an oracle or a reviewer's signature gate a tranche, for agents paid per job |
 | Approval mode | an optional per-milestone sign-off, for programs that want to approve each tranche before it unlocks; optimistic stays the default |
+| Per-milestone pause | pause one disputed milestone and let the others through |
 | Joint committee | one member chosen by each side plus a neutral one, so neither the funder nor the executor controls the outcome |
 
 ## Road to mainnet
