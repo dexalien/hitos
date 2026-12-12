@@ -31,3 +31,14 @@ export const explorer = {
   address: (addr: string) => `${site.explorer}/address/${addr}`,
   policy: (id: string) => `${site.explorer}/tokenPolicy/${id}`,
 };
+
+/**
+ * The demo committee: three accounts of one test wallet, so one person can sign every role.
+ * An agreement whose whole committee is these keys is labelled as a demo; one with any other
+ * member has a real person on it.
+ */
+export const demoKeys: readonly string[] = [
+  "33b1dbb16d7a855b56cc14c8ac206bce667a0762769f85ea4b4139ef",
+  "c0a6d3ef8ee6c04a93ca947aa754a4fd8d1779459b6d41513d22c482",
+  "805dc3ec08f100ae34a11492f7f52bf432dbae4188f61a1f6e856aed",
+];

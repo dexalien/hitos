@@ -3,7 +3,7 @@
 import { ArrowUpRight, Bot, ChevronDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { Agreement } from "@/lib/chain";
-import { agentKeys, explorer, preprod } from "@/lib/config";
+import { agentKeys, demoKeys, explorer, preprod } from "@/lib/config";
 import { useT } from "@/lib/i18n";
 import { cn, short } from "@/lib/utils";
 
@@ -65,6 +65,8 @@ export function AgreementRow({
   const paused = a.status === "Paused";
   const actions = onAction ? actionsFor(a, me, now, protocolPaused) : [];
   const isAgent = agentKeys.includes(a.executor);
+  // Every role on the demo committee's test wallet: say so, so nobody reads it as three people.
+  const demo = a.members.every((k) => demoKeys.includes(k)) && demoKeys.includes(a.funder);
   const ref = useRef<HTMLLIElement>(null);
   useEffect(() => {
     if (fresh) ref.current?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -120,7 +122,7 @@ export function AgreementRow({
                 {t.panel.agent.badge}
               </span>
             ) : null}
-            {a.executor === a.funder && a.members.includes(a.funder) ? (
+            {demo ? (
               <span title={t.panel.demoWallet} className="label cursor-help rounded-full border border-dashed border-line px-2.5 py-1 text-ink-soft">
                 {t.panel.demoChip}
               </span>
@@ -291,7 +293,7 @@ export function AgreementRow({
               </dd>
             </div>
           </dl>
-          {a.executor === a.funder && a.members.includes(a.funder) ? (
+          {demo ? (
             <p className="mt-4 text-xs text-ink-soft">{t.panel.demoWallet}</p>
           ) : null}
           {live ? <History tokenName={tokenName} /> : null}

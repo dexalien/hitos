@@ -59,37 +59,24 @@ const failed = (e: unknown, stage: Stage): TxState => ({ phase: "error", error: 
 /** How long an input this page spent stays hidden from the wallet's list: past that, the wallet has caught up. */
 const SPENT_TTL = 10 * 60_000;
 
-/** `txHash#index` of a CIP-30 UTxO (CBOR hex: [[hash, index], output]), or null if it reads otherwise. */
-function refOf(hex: string): string | null {
-  const h = hex.toLowerCase();
-  if (!h.startsWith("82825820")) return null;
-  const hash = h.slice(8, 72);
-  const head = parseInt(h.slice(72, 74), 16);
-  if (head < 24) return `${hash}#${head}`;
-  if (head === 0x18) return `${hash}#${parseInt(h.slice(74, 76), 16)}`;
-  if (head === 0x19) return `${hash}#${parseInt(h.slice(74, 78), 16)}`;
-  return null;
-}
-
-/** The wallet, with the inputs this page already spent left out of its UTxOs. Everything else passes through. */
+/**
+ * The wallet, as the transaction builder sees it. Right after this page submitted a transaction
+ * the wallet may still list the inputs it spent and not yet the change it made; for a while the
+ * builder then reads the wallet's UTxOs from the provider instead, which is up to date. Signing
+ * and everything else still go to the wallet itself.
+ */
 function withoutSpent(wallet: Cip30, spent: Map<string, number>): Cip30 {
-  const api = wallet as Cip30 & { getUtxos?: () => Promise<string[] | undefined> };
-  if (typeof api.getUtxos !== "function") return wallet;
   return new Proxy(wallet, {
     get(target, prop, receiver) {
-      if (prop !== "getUtxos") {
-        const v = Reflect.get(target, prop, receiver);
-        return typeof v === "function" ? v.bind(target) : v;
+      const now = Date.now();
+      for (const [k, at] of spent) if (now - at > SPENT_TTL) spent.delete(k);
+      // With no own getUtxos (and no wallet collateral), the builder fetches the change
+      // address's UTxOs through its provider.
+      if (spent.size > 0 && (prop === "getUtxos" || prop === "getCollateral" || prop === "experimental")) {
+        return undefined;
       }
-      return async () => {
-        const list = await api.getUtxos!.call(target);
-        const now = Date.now();
-        for (const [k, at] of spent) if (now - at > SPENT_TTL) spent.delete(k);
-        return (list ?? []).filter((u) => {
-          const ref = typeof u === "string" ? refOf(u) : null;
-          return ref === null || !spent.has(ref);
-        });
-      };
+      const v = Reflect.get(target, prop, receiver);
+      return typeof v === "function" ? v.bind(target) : v;
     },
   });
 }
