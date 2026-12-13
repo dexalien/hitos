@@ -139,6 +139,28 @@ Each one is enforced by the validator and covered by a named test in [`on-chain/
 
 `aiken check` runs 87 tests: 80 for Hitos and 7 from the template. Ten of the Hitos tests are property tests, each run on 100 random cases: any well-formed schedule opens and any underfunded one is refused; no withdrawal pays more than the milestone or lands before its date; fewer than two members never pause or refund; a refund short of the whole value is always refused; and no withdrawal is valid past the expiry.
 
+## How it was checked
+
+Each layer is checked on its own, and every finding led to a new deployment rather than a note.
+
+| Layer | What is checked | Result |
+|---|---|---|
+| Validator, by example | 70 hand-written tests: every action, and a rejected attempt for each known attack (double satisfaction, payouts to the wrong party or without the agreement's tag, partial refunds, one member acting alone, fake agreements, extra tokens, withdrawals too early, after expiry or with no end) | all pass |
+| Validator, by property | 10 rules, each on 100 random cases: schedules, amounts, signer sets and validity ranges | every rule holds |
+| Off-chain library | 10 unit tests: datum round trips, every deployment's address rebuilt from its compiled code, the checks before opening | all pass |
+| End to end on a devnet | every branch of an agreement on a Yaci DevKit devnet, approval mode and refused attempts included, through `just test` | all pass |
+| On preprod | each action as a real transaction on the current deployment, from the deploy script, the [SDK](docs/sdk.md) and the web app with a browser wallet | recorded in [`deployments/`](deployments) |
+| Adversarial review | the validator read the way an attacker would: one output paying twice, value left outside the rules, time races, signer tricks, and every claim in these docs against the code | each finding fixed in the next deployment, below |
+
+What each review changed:
+
+| Version | Found | Fixed |
+|---|---|---|
+| v3 | one payout could count for two agreements held at different stake variants of the address; a refund had to return only the milestones, not everything the agreement held | inputs counted by payment credential, every payout tagged with the agreement's thread-token name, whole-value refund, enterprise address and 28-byte keys checked at opening |
+| v4 | tokens other than ADA sent into an agreement sat outside its rules; after expiry the executor could still race the funder | an agreement holds only ADA and its thread token, at opening and in every continuation; a withdrawal must end by the expiry |
+
+What is still open, an external audit first, is in the [trust model](#trust-model-and-known-limits) and the [road to mainnet](#road-to-mainnet).
+
 ## Trust model and known limits
 
 What each power can and cannot do, and the limits we know of, with how each one is handled.
