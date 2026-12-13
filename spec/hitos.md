@@ -87,7 +87,7 @@ In approval mode, Withdraw needs `next_approved`, and its continuation sets it b
 | Other assets slipped into an agreement | Open and every continuation hold only lovelace and the thread token |
 | Executor racing the funder after expiry | A withdrawal's validity range must end by `expire_at`; from then on only the funder acts |
 
-By design, after `expire_at` the funder can recover what is left whatever the status: expiry is the funder's last word.
+By design, after `expire_at` the funder can recover what is left whatever the status: expiry is the funder's last word. A tranche that was due but not withdrawn by then, including while a pause or the protocol brake was on, goes back to the funder; the off-chain code asks for at least an hour between the last milestone and the expiry. On the last withdrawal only the milestone amount is checked, so funding above the sum of the milestones leaves with it; the off-chain code locks exactly that sum.
 
 ## Deployments
 

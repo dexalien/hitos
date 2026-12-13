@@ -69,6 +69,13 @@ describe("Opening checks", () => {
     await expect(
       hitos().open({ ...base, milestones: [{ amount: 1_000_000n, unlockAt: 5 }, { amount: 3_000_000n, unlockAt: 6 }] }),
     ).rejects.toThrow(/at least 1.5 ADA/);
+    await expect(
+      hitos().open({ ...base, milestones: [{ amount: 3_000_000n, unlockAt: 5 }] }),
+    ).rejects.toThrow(/minutes after the last milestone/);
+    const five = [0, 1, 2, 3, 4].map((i) => `0${i}`.repeat(28));
+    await expect(
+      hitos().open({ ...base, members: five, milestones: [{ amount: 2_600_000n, unlockAt: 5 }] }),
+    ).rejects.toThrow(/at least 2.8 ADA/);
   });
 });
 

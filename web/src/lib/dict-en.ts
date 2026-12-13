@@ -88,7 +88,7 @@ export const en = {
     actionsHead: ["Action", "Signed by", "When", "What the validator checks"],
     actions: [
       ["Open", "funder", "—", "unique token minted from a spent seed, sent to the script with a well-formed datum and enough ADA for every milestone"],
-      ["Withdraw", "executor", "from the milestone date", "agreement active, Settings not paused, tranche paid to the executor, continuation with the rest, token burned on the last one"],
+      ["Withdraw", "executor", "from the milestone date until the expiry", "agreement active, Settings not paused, tranche paid to the executor, continuation with the rest, token burned on the last one"],
       ["Approve", "funder, or 2 of 3 members", "approval mode, before each withdrawal", "next milestone marked approved, same value and token; Withdraw needs it and clears it"],
       ["Pause", "2 of 3 members", "while active", "status Active → Paused, same value and token, every other field unchanged"],
       ["Resume", "2 of 3 members", "while paused", "status Paused → Active, same value and token"],

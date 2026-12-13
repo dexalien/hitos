@@ -87,6 +87,10 @@ export type AgreementUtxo = {
 export const MIN_LAST_MILESTONE = 2_500_000n;
 /** Smallest milestone: each tranche is paid in its own tagged output, which needs the network minimum. */
 export const MIN_MILESTONE = 1_500_000n;
+/** Each committee member past the third adds bytes to the datum, and so to the minimum the output must hold. */
+export const MIN_PER_EXTRA_MEMBER = 150_000n;
+/** Default gap between the last milestone's date and the expiry, so the executor has time to withdraw it. */
+export const MIN_EXPIRY_GAP_MS = 60 * 60_000;
 
 /** Spend redeemer indexes, in the order of the on-chain `Action` type. */
 const ACTION = { Withdraw: 0, Approve: 1, Pause: 2, Resume: 3, Refund: 4, Expire: 5 } as const;
@@ -234,11 +238,13 @@ export class HitosContract {
         address: this.builder.scriptAddress({ code: script, version: LANGUAGE_VERSION }),
       };
     };
+    // The earlier deployments exist on the test networks only: a mainnet
+    // instance serves the current validator and nothing else.
     this.deployments = [
       { version: 4, script: this.script, policyId: this.policyId, address: this.address },
-      legacy(3, HITOS_V3_CODE),
-      legacy(2, HITOS_V2_CODE),
-      legacy(1, HITOS_V1_CODE),
+      ...(input.network === "mainnet"
+        ? []
+        : [legacy(3, HITOS_V3_CODE), legacy(2, HITOS_V2_CODE), legacy(1, HITOS_V1_CODE)]),
     ];
   }
 
@@ -292,6 +298,7 @@ export class HitosContract {
    */
   open = async (
     agreement: Omit<Agreement, "status">,
+    opts: { minExpiryGapMs?: number } = {},
   ): Promise<{ built: BuiltTx; tokenName: string }> => {
     // The same shape the mint handler checks, so a mistake reads as a sentence
     // instead of a script-evaluation failure.
@@ -319,9 +326,19 @@ export class HitosContract {
       throw new Error(`The threshold must be between 1 and ${unique}, the number of distinct members`);
     }
     const last = agreement.milestones[agreement.milestones.length - 1];
-    if (last !== undefined && last.amount < MIN_LAST_MILESTONE) {
+    // A larger committee makes a larger datum, which raises the output's minimum.
+    const extraMembers = BigInt(Math.max(0, agreement.members.length - 3));
+    const minLast = MIN_LAST_MILESTONE + extraMembers * MIN_PER_EXTRA_MEMBER;
+    if (last !== undefined && last.amount < minLast) {
       throw new Error(
-        `The last milestone must be at least ${Number(MIN_LAST_MILESTONE) / 1e6} ADA: while it waits, the agreement has to hold the network's minimum for its output`,
+        `The last milestone must be at least ${Number(minLast) / 1e6} ADA: while it waits, the agreement has to hold the network's minimum for its output`,
+      );
+    }
+    // Withdrawals close at expiry, so the last milestone needs room before it.
+    const gap = opts.minExpiryGapMs ?? MIN_EXPIRY_GAP_MS;
+    if (last !== undefined && agreement.expireAt - last.unlockAt < gap) {
+      throw new Error(
+        `The expiry must come at least ${Math.round(gap / 60_000)} minutes after the last milestone, so the executor has time to withdraw it`,
       );
     }
     const { utxos } = await this.builder.readPayer(this.wallet);
@@ -417,10 +434,13 @@ export class HitosContract {
       throw new Error("This milestone needs an approval before it can be withdrawn");
     }
     const now = Date.now();
-    if (now >= a.agreement.expireAt) {
+    // Withdrawals close at expiry from v4 on; earlier deployments keep their own rule.
+    const cutoff = (a.version ?? 4) >= 4;
+    if (cutoff && now >= a.agreement.expireAt) {
       throw new Error("The agreement has expired: only the funder can act on it now");
     }
-    const until = Math.min(a.agreement.expireAt, now + (opts.validForMs ?? 2 * 60_000));
+    const window = now + (opts.validForMs ?? 2 * 60_000);
+    const until = cutoff ? Math.min(a.agreement.expireAt, window) : window;
     const last = rest.length === 0;
     return this.builder.build(
       [

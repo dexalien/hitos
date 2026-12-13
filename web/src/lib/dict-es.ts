@@ -90,7 +90,7 @@ export const es: Dict = {
     actionsHead: ["Acción", "Firma", "Cuándo", "Qué verifica el validador"],
     actions: [
       ["Open", "financista", "—", "token único acuñado desde una semilla gastada, enviado al script con un datum válido y ADA suficiente para todos los hitos"],
-      ["Withdraw", "ejecutor", "desde la fecha del hito", "acuerdo activo, Settings sin pausa, tramo pagado al ejecutor, continuación con el resto, token quemado en el último"],
+      ["Withdraw", "ejecutor", "desde la fecha del hito hasta el vencimiento", "acuerdo activo, Settings sin pausa, tramo pagado al ejecutor, continuación con el resto, token quemado en el último"],
       ["Approve", "financista, o 2 de 3 miembros", "modo aprobación, antes de cada cobro", "el próximo hito queda aprobado, mismo valor y token; Withdraw lo exige y lo limpia"],
       ["Pause", "2 de 3 miembros", "mientras está activo", "estado Active → Paused, mismo valor y token, el resto del datum sin cambios"],
       ["Resume", "2 de 3 miembros", "mientras está pausado", "estado Paused → Active, mismo valor y token"],

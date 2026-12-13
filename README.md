@@ -30,9 +30,9 @@ Built at the Cardano DevX Hackathon (10–13 Dec 2026), scaffolded with cardano-
 | Thread-token policy (mint, same script) | [`b4e45251dacf722883b9e1395d7f5fe93adabb4234fad3bc29feefc5`](https://preprod.cardanoscan.io/tokenPolicy/b4e45251dacf722883b9e1395d7f5fe93adabb4234fad3bc29feefc5) |
 | Earlier deployments, still served by the app and the SDK | v3, tagged payouts: [`addr_test1wzcsq0tzpe…`](https://preprod.cardanoscan.io/address/addr_test1wzcsq0tzpet9yfzqhtndlpa88e6fg8vk5eu4q5g7mdqf2vggy5ae7) · v2, approval mode: [`addr_test1wznat9d533…`](https://preprod.cardanoscan.io/address/addr_test1wznat9d533unp5zt94t9nhwalpy7klr9nzw883v0t5lsu6gvydm3q) · v1, the first: [`addr_test1wrppvaj3lf…`](https://preprod.cardanoscan.io/address/addr_test1wrppvaj3lf950lyf3x2tjjwnc4h5p0s9qc8ex9e5wkdev0scklgak) ([what changed](spec/hitos.md#deployments)) |
 | ContractsLibrary Settings | [`addr_test1wpnx220u9jh63y8neu9v48ncp8egxludz2nz63kh7hgunwghezvel`](https://preprod.cardanoscan.io/address/addr_test1wpnx220u9jh63y8neu9v48ncp8egxludz2nz63kh7hgunwghezvel) · policy [`666529fc2cafa890f3cf0aca9e7809f2837f8d12a62d46d7f5d1c9b9`](https://preprod.cardanoscan.io/tokenPolicy/666529fc2cafa890f3cf0aca9e7809f2837f8d12a62d46d7f5d1c9b9) |
-| A milestone withdrawn on chain | [`fb6daba4f13886f6…`](https://preprod.cardanoscan.io/transaction/fb6daba4f13886f60d2301850d3e5616a8e8751041b38a8cef0e87af2fa9c423) |
-| A 2-of-3 committee pause on chain | [`027bc2c2053b7869…`](https://preprod.cardanoscan.io/transaction/027bc2c2053b7869efe36b65aa79dec6ed75bafc3cf17b9fb62f75ca821a9715) |
-| A pause co-signed by two people, each with their own wallet | [`9e2b59fa4af1240b…`](https://preprod.cardanoscan.io/transaction/9e2b59fa4af1240b9aa020c89bf308890afab37aab19cda21a765f6145f1ef19) |
+| A milestone withdrawn on chain | [`fb6daba4f13886f6…`](https://preprod.cardanoscan.io/transaction/fb6daba4f13886f60d2301850d3e5616a8e8751041b38a8cef0e87af2fa9c423) (v1) |
+| A 2-of-3 committee pause on chain | [`027bc2c2053b7869…`](https://preprod.cardanoscan.io/transaction/027bc2c2053b7869efe36b65aa79dec6ed75bafc3cf17b9fb62f75ca821a9715) (v1) |
+| A pause co-signed by two people, each with their own wallet | [`9e2b59fa4af1240b…`](https://preprod.cardanoscan.io/transaction/9e2b59fa4af1240b9aa020c89bf308890afab37aab19cda21a765f6145f1ef19) (v1) |
 | Live app | https://hitos-ten.vercel.app |
 | Plain-text summary | [`/llms.txt`](https://hitos-ten.vercel.app/llms.txt) ([source](web/public/llms.txt)) |
 
@@ -91,7 +91,7 @@ Hitos is optimistic on purpose: it flips the burden. Instead of people approving
 | Action | Who signs | When | Example on preprod |
 |---|---|---|---|
 | Open | funder | any time | [agreement opened in approval mode with 6 ADA in two milestones](https://preprod.cardanoscan.io/transaction/1fa744d0d8520129cf34470ec4b077538280440ce2010f3d5df77a75df9c2697) |
-| Withdraw | executor | from the milestone's date | [first milestone, 3 ADA, withdrawn in a tagged payout](https://preprod.cardanoscan.io/transaction/ddd6264e177aa22c191bbf747afed7d0bf59745d634bffc23a29f00604e7c7f7) |
+| Withdraw | executor | from the milestone's date until the expiry | [first milestone, 3 ADA, withdrawn in a tagged payout](https://preprod.cardanoscan.io/transaction/ddd6264e177aa22c191bbf747afed7d0bf59745d634bffc23a29f00604e7c7f7) |
 | Approve | funder alone, or 2 of 3 members | approval mode, while active, before each withdrawal | [milestone approved by two members](https://preprod.cardanoscan.io/transaction/bdaa3ef36f2e1bfae1ff1741ea025905cd5807540ede5c6d3533854d1532a68b), then [withdrawn](https://preprod.cardanoscan.io/transaction/ddd6264e177aa22c191bbf747afed7d0bf59745d634bffc23a29f00604e7c7f7) |
 | Pause | 2 of 3 members | while active | [paused by members 1 and 2, co-signed](https://preprod.cardanoscan.io/transaction/a6c00cb1fb6a3312a75e57d5168fe55c1507dcc16b1170b57ad47ac8717576a5) |
 | Resume | 2 of 3 members | while paused | [resumed by members 2 and 3](https://preprod.cardanoscan.io/transaction/78eb41f41384f4b2d935792a536b1441285fa466c4338476b303a709010d1575) (v1) |
@@ -110,7 +110,7 @@ flowchart LR
 ```
 
 1. **Open.** The funder spends a seed UTxO; the validator mints a thread token named after it and requires it to arrive at the script address with a well-formed datum and enough ADA for every milestone.
-2. **Withdraw.** Once the next milestone's date is at or before the transaction's lower validity bound, the executor takes that tranche. The rest stays at the script with the same token and the datum minus that milestone. On the last milestone the token is burned.
+2. **Withdraw.** Once the next milestone's date is at or before the transaction's lower validity bound, the executor takes that tranche, in a transaction that must end by the expiry. The rest stays at the script with the same token and the datum minus that milestone. On the last milestone the token is burned.
 3. **Pause and resume.** Two of three committee members sign; the status changes from Active to Paused, or back, and nothing else may change. While paused, withdrawals fail.
 4. **Brake.** The Settings flag `pause_protocol`, read as a reference input, stops withdrawals on every agreement at once.
 5. **Refund or expire.** While paused, two members can send everything left to the funder. If nobody acts, the funder recovers what is left after the expiry date. Either way the thread token is burned.
@@ -121,7 +121,7 @@ Each one is enforced by the validator and covered by a named test in [`on-chain/
 
 | Attack | Defence | Test |
 |---|---|---|
-| Double satisfaction | one agreement input of this script per transaction, counted by payment credential so a stake variant of the address does not slip through; every payout is tagged with the agreement's thread-token name, so within v3 one output can never pay two agreements | `double_satisfaction_fails`, `double_satisfaction_across_stake_addresses_fails`, `withdraw_payout_tagged_for_another_agreement_fails` |
+| Double satisfaction | one agreement input of this script per transaction, counted by payment credential so a stake variant of the address does not slip through; every payout is tagged with the agreement's thread-token name, so from v3 on one output can never pay two agreements | `double_satisfaction_fails`, `double_satisfaction_across_stake_addresses_fails`, `withdraw_payout_tagged_for_another_agreement_fails` |
 | Tranche to someone else | the payout must go to the executor and carry the agreement's tag | `withdraw_to_someone_else_fails`, `withdraw_untagged_payout_fails` |
 | Fake UTxO at the script address | only UTxOs holding the thread token are agreements | `fake_agreement_without_token_fails` |
 | Time manipulation | unlock dates and the expiry for the funder are checked against the start of the validity range, and the cutoff for withdrawals against its end, so a transaction cannot claim to be earlier or later than it is | `withdraw_before_unlock_fails`, `expire_at_deadline_fails` |
@@ -141,7 +141,7 @@ Each one is enforced by the validator and covered by a named test in [`on-chain/
 
 ## How it was checked
 
-Each layer is checked on its own, and every finding led to a new deployment rather than a note.
+Each layer is checked on its own, and each review's findings were fixed in a new deployment.
 
 | Layer | What is checked | Result |
 |---|---|---|
@@ -149,7 +149,7 @@ Each layer is checked on its own, and every finding led to a new deployment rath
 | Validator, by property | 10 rules, each on 100 random cases: schedules, amounts, signer sets and validity ranges | every rule holds |
 | Off-chain library | 10 unit tests: datum round trips, every deployment's address rebuilt from its compiled code, the checks before opening | all pass |
 | End to end on a devnet | every branch of an agreement on a Yaci DevKit devnet, approval mode and refused attempts included, through `just test` | all pass |
-| On preprod | each action as a real transaction on the current deployment, from the deploy script, the [SDK](docs/sdk.md) and the web app with a browser wallet | recorded in [`deployments/`](deployments) |
+| On preprod | open, approve, withdraw, a co-signed pause and a refund as real transactions on the current deployment, from the deploy script and the [SDK](docs/sdk.md); resume, expire, the agent's run and the browser-wallet transactions on the first deployment | recorded in [`deployments/`](deployments) |
 | Adversarial review | the validator read the way an attacker would: one output paying twice, value left outside the rules, time races, signer tricks, and every claim in these docs against the code | each finding fixed in the next deployment, below |
 
 What each review changed:
@@ -168,11 +168,12 @@ What each power can and cannot do, and the limits we know of, with how each one 
 | Power or limit | What it means | How it is handled |
 |---|---|---|
 | The committee can refund what is left | two members can send every tranche not yet withdrawn back to the funder, even if the executor has delivered work whose date has not come | what was withdrawn stays withdrawn, and the committee is written into the agreement when it opens, so the executor sees who holds the brake before doing any work; a [joint committee](#what-comes-next) with one member per side and a neutral one is next |
-| The protocol brake | whoever holds the Settings key can stop withdrawals in every agreement at once | it only holds withdrawals: it never moves funds, and refunds and expiry keep working (tested). On preprod it is a test key. Settings accepts a script credential as well as a key, so on mainnet the brake moves to a 2-of-3 multisig ([Road to mainnet](#road-to-mainnet)) |
+| The protocol brake | whoever holds the Settings key can stop withdrawals in every agreement at once | it only holds withdrawals: it never moves funds itself, and refunds and expiry keep working, so a brake left on across an agreement's expiry leaves its unwithdrawn tranches to the funder (tested). On preprod it is a test key. Settings accepts a script credential as well as a key, so on mainnet the brake moves to a 2-of-3 multisig ([Road to mainnet](#road-to-mainnet)) |
 | A pause stops the whole agreement | the committee cannot pause one milestone and let the others through | with approval mode on, each milestone waits for its own approval, so a disputed one can be held while the ones before it were paid; a per-milestone pause for optimistic agreements is in [What comes next](#what-comes-next) |
-| A minimum per output | while it waits for its last milestone, the agreement output holds only that amount, and Cardano needs about 2 ADA for an output with a token and a datum; each tagged payout needs about 1 ADA | the off-chain library and the app refuse a milestone under 1.5 ADA, or a last one under 2.5 ADA, when the agreement opens, so it never gets stuck halfway |
+| A minimum per output | while it waits for its last milestone, the agreement output holds only that amount, and Cardano needs about 2 ADA for an output with a token and a datum; each tagged payout needs about 1 ADA | the off-chain library and the app refuse a milestone under 1.5 ADA, or a last one under 2.5 ADA (plus 0.15 ADA for each committee member past the third, whose key makes the datum larger), when the agreement opens |
 | Earlier deployments keep their rules | agreements opened on v1 to v3 stay on those scripts: v1 and v2 predate the payout tags (a committee could refund one of their agreements together with another and pay the funder once), and v1 to v3 predate the ADA-only value and the withdrawal cutoff at expiry | new agreements open only on v4; the earlier agreements on preprod are demo ones held by demo keys, kept so their history stays readable |
-| Expiry is the funder's last word | after `expire_at` the funder can recover what is left even if the committee paused the agreement | by design: the funder sets the expiry at opening and everyone sees it. From v4 withdrawals close at expiry, so the executor cannot race the funder |
+| Expiry is the funder's last word | after `expire_at` the funder can recover what is left even if the committee paused the agreement. Withdrawals close at expiry, so a tranche that was due but not withdrawn by then, because the executor waited or because a pause or the protocol brake was on across the expiry, goes back to the funder | by design: the funder sets the expiry at opening and everyone sees it. The library and the app ask for at least an hour between the last milestone and the expiry; real agreements should leave days, and a committee that pauses near the expiry is deciding in the funder's favour |
+| Anything above the milestones | if an agreement is funded above the sum of its milestones, the last withdrawal takes the surplus with it, while a refund or expiry returns it to the funder | the library and the app lock exactly the sum of the milestones, so there is no surplus |
 | Payments in ADA only | a long agreement carries the ADA price risk | from v4 an agreement holds only ADA and its thread token, checked at opening and in every continuation, so nothing sits outside the rules; stablecoin milestones are next |
 | No audit yet | the validator has 80 tests of its own, 10 of them property tests over random cases, and an end-to-end devnet run of every branch, but no external review | the audit comes before any mainnet funds |
 
@@ -184,7 +185,7 @@ This is the safety model for autonomous executors. Instead of trusting an agent 
 
 Nothing here is specific to AI, and that is the point: a cron job, a bot or an AI agent is bounded the same way. Whatever the executor runs on, the contract limits what it can take, and people keep the brake.
 
-Run on preprod with `just agent-demo` (watch mode: `just agent`):
+Run on preprod with `just agent-demo` (watch mode: `just agent`). This run is on the first deployment:
 
 | Step | Who | Transaction |
 |---|---|---|
@@ -310,9 +311,9 @@ To deploy your own instance, set `MNEMONIC` (a funded preprod test wallet) and `
 | Live on preprod | Demo shortcut, and why |
 |---|---|
 | The validator, thread tokens, committee check and Settings brake, on preprod | The sample committee is three accounts of one test wallet, so anyone can replay every signature alone. A pause between two people, each with their own wallet, was built and co-signed in the deployed app: [opened](https://preprod.cardanoscan.io/transaction/c4e505158b68279fe3dc0858e7aa546719923efbf8dcb0bdca1dae89513bc98c), [paused](https://preprod.cardanoscan.io/transaction/9e2b59fa4af1240b9aa020c89bf308890afab37aab19cda21a765f6145f1ef19) |
-| Eight demo transactions (Settings launch, open, withdraw, pause, resume, a second open, its pause and its refund) and the executor-agent run | Demo dates are minutes apart so the whole cycle fits in a session; real agreements use weeks |
+| Eight demo transactions on the first deployment (Settings launch, open, withdraw, pause, resume, a second open, its pause and its refund), the executor-agent run, and the same cycle again on each later deployment | Demo dates are minutes apart so the whole cycle fits in a session; real agreements use weeks |
 | Every branch exercised on a Yaci devnet, including attempts the validator refuses (a withdrawal while paused or under the protocol brake, one member acting alone); on preprod, the agent's withdrawal while paused fails evaluation against the deployed script | Rejected attempts leave no transaction on preprod by design: the network refuses them before submission |
-| The web app reads the script address with no key and builds and submits real transactions with a CIP-30 wallet: an agreement [opened](https://preprod.cardanoscan.io/transaction/9645d161c0b5173b97c5f240638e1f7c1d9ded936a47ad3d32205b449251a1a5) and a milestone [withdrawn](https://preprod.cardanoscan.io/transaction/0d6165d1cb8002ea32ba598592816cefc32fd2e891cdf9e8dc1d3e81187573b4) from the deployed app with Lace | The **Sample** and **▶ Story** views add fixed example data, to show every state at a glance |
+| The web app reads the script address with no key and builds and submits real transactions with a CIP-30 wallet; on the first deployment, an agreement [opened](https://preprod.cardanoscan.io/transaction/9645d161c0b5173b97c5f240638e1f7c1d9ded936a47ad3d32205b449251a1a5) and a milestone [withdrawn](https://preprod.cardanoscan.io/transaction/0d6165d1cb8002ea32ba598592816cefc32fd2e891cdf9e8dc1d3e81187573b4) from the deployed app with Lace | The **Sample** and **▶ Story** views add fixed example data, to show every state at a glance |
 
 ## What comes next
 

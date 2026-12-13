@@ -186,11 +186,15 @@ async function poll<T>(fn: () => Promise<T>, ok: (v: T) => boolean, tries = 60) 
 
     // --- Agreement B: nobody acts, the funder recovers it after expiry ------
     const start = Date.now();
-    const b = await as(funder.wallet).open({
-      ...base,
-      milestones: [{ amount: 5n * ADA, unlockAt: start + 5_000 }],
-      expireAt: start + 15_000,
-    });
+    const b = await as(funder.wallet).open(
+      {
+        ...base,
+        milestones: [{ amount: 5n * ADA, unlockAt: start + 5_000 }],
+        expireAt: start + 15_000,
+      },
+      // A seconds-long agreement, so the expiry can be exercised in a test run.
+      { minExpiryGapMs: 0 },
+    );
     await send(b.built);
     const agreementB = (await as(funder.wallet).findAgreement(b.tokenName))!;
     await expect(as(funder.wallet).expire(agreementB)).rejects.toThrow(/not expired yet/);

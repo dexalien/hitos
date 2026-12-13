@@ -80,7 +80,7 @@ validator hitos(settings_policy: PolicyId, settings_token_name: AssetName) {
     // Double satisfaction: one agreement of this script per transaction,
     // whatever the stake part of the address. Payouts are also tagged with
     // the thread-token name (see `paid_to`), so an output can only ever pay
-    // the agreement it names, even next to another script's agreement.
+    // the agreement it names.
     expect
       list.count(
         tx.inputs,
