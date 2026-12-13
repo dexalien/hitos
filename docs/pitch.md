@@ -54,7 +54,7 @@ The brake does not rely on the executor behaving. A real run is on preprod, with
 ## Why trust it
 
 - **Built on the hackathon's official tools.** cardano-init and ContractsLibrary: the 2-of-3 committee uses the smart wallet's `members_signed`, and a protocol-wide brake reads `pause_protocol` from Settings.
-- **Tested.** 65 on-chain tests of our own, and an end-to-end run of every branch on a devnet, approval mode included.
+- **Tested.** 74 on-chain tests of our own, 9 of them property tests over random cases, and an end-to-end run of every branch on a devnet, approval mode included.
 - **Live on preprod.** Every action has run on chain, from scripts and from the app. Two of us co-signed a [real pause](https://preprod.cardanoscan.io/transaction/9e2b59fa4af1240b9aa020c89bf308890afab37aab19cda21a765f6145f1ef19), each from our own browser wallet. Every transaction is listed in the [README](../README.md#the-record-on-chain).
 - **Attacks mapped.** Double satisfaction, fake UTxOs, time manipulation, wrong payee: each one has a defense and a test.
 

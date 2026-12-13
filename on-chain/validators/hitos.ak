@@ -2,6 +2,7 @@ use aiken/cbor
 use aiken/collection/dict
 use aiken/collection/list
 use aiken/crypto.{VerificationKeyHash, blake2b_256}
+use aiken/fuzz
 use aiken/interval.{Finite}
 use aiken/primitive/bytearray
 use cardano/address.{Address, Inline, Script, VerificationKey}
@@ -1134,6 +1135,140 @@ test close_minting_fails() fail {
       ..transaction.placeholder,
       mint: assets.from_asset(t_hash, t_token(), 1),
     },
+  )
+}
+
+// Properties -------------------------------------------------------------------
+//
+// Each property runs on 100 random cases. A `fail` property must be rejected
+// for every case generated, not only for one hand-picked example.
+
+/// A schedule of 1 to 5 milestones with random amounts and strictly ascending
+/// dates, all before the test agreement's expiry.
+fn any_schedule() -> Fuzzer<List<Milestone>> {
+  fuzz.list_between(
+    fuzz.tuple(
+      fuzz.int_between(1, 1_000_000_000_000),
+      fuzz.int_between(1, 1_000),
+    ),
+    1,
+    5,
+  )
+    |> fuzz.map(
+        fn(steps) {
+          list.foldl(
+            steps,
+            [],
+            fn((amount, gap), acc: List<Milestone>) {
+              let at = when acc is {
+                [] -> gap
+                [last, ..] -> last.unlock_at + gap
+              }
+              [Milestone { amount, unlock_at: at }, ..acc]
+            },
+          )
+            |> list.reverse
+        },
+      )
+}
+
+test prop_open_any_valid_schedule(ms via any_schedule()) {
+  run_open(open_tx(t_datum(ms, Active), total(ms), t_script()))
+}
+
+test prop_open_underfunded_fails(ms via any_schedule()) fail {
+  run_open(open_tx(t_datum(ms, Active), total(ms) - 1, t_script()))
+}
+
+test prop_withdraw_never_pays_more_than_due(
+  extra via fuzz.int_between(1, 19_999_999),
+) fail {
+  let tx = spend_tx(
+    t_datum(two_milestones(), Active),
+    30_000_000,
+    [
+      pay(t_executor, 10_000_000 + extra),
+      agreement_output(t_datum(rest(), Active), 20_000_000 - extra),
+    ],
+    [t_executor],
+    1_000,
+    False,
+  )
+  run(t_datum(two_milestones(), Active), Withdraw, tx)
+}
+
+test prop_withdraw_before_unlock_fails(
+  start via fuzz.int_between(-1_000_000_000, 999),
+) fail {
+  run(
+    t_datum(two_milestones(), Active),
+    Withdraw,
+    first_withdraw_tx(t_datum(rest(), Active), 20_000_000, start),
+  )
+}
+
+test prop_withdraw_on_or_after_unlock(start via fuzz.int_between(1_000, 1_999)) {
+  run(
+    t_datum(two_milestones(), Active),
+    Withdraw,
+    first_withdraw_tx(t_datum(rest(), Active), 20_000_000, start),
+  )
+}
+
+/// Any set of signers with at most one committee member, plus any of the
+/// funder and the executor.
+fn below_threshold() -> Fuzzer<List<VerificationKeyHash>> {
+  fuzz.both(
+    fuzz.sublist([t_m1, t_m2, t_m3]),
+    fuzz.sublist([t_funder, t_executor]),
+  )
+    |> fuzz.such_that(fn((ms, _)) { list.length(ms) <= 1 })
+    |> fuzz.map(fn((ms, others)) { list.concat(ms, others) })
+}
+
+test prop_pause_below_threshold_fails(signers via below_threshold()) fail {
+  run(
+    t_datum(two_milestones(), Active),
+    Pause,
+    status_tx(Active, Paused, signers),
+  )
+}
+
+test prop_refund_below_threshold_fails(signers via below_threshold()) fail {
+  let d = t_datum(two_milestones(), Paused)
+  run(
+    d,
+    Refund,
+    spend_tx(d, 30_000_000, [pay(t_funder, 30_000_000)], signers, 0, True),
+  )
+}
+
+/// What an agreement holds (at least its milestones) and a shortfall below it.
+fn held_and_short() -> Fuzzer<(Int, Int)> {
+  fuzz.int_between(30_000_000, 1_000_000_000_000)
+    |> fuzz.and_then(
+        fn(held) { fuzz.both(fuzz.constant(held), fuzz.int_between(1, held)) },
+      )
+}
+
+test prop_refund_short_of_the_whole_value_fails(hs via held_and_short()) fail {
+  let (held, short) = hs
+  let d = t_datum(two_milestones(), Paused)
+  run(
+    d,
+    Refund,
+    spend_tx(d, held, [pay(t_funder, held - short)], [t_m1, t_m3], 0, True),
+  )
+}
+
+test prop_refund_of_the_whole_value(
+  held via fuzz.int_between(30_000_000, 1_000_000_000_000),
+) {
+  let d = t_datum(two_milestones(), Paused)
+  run(
+    d,
+    Refund,
+    spend_tx(d, held, [pay(t_funder, held)], [t_m2, t_m3], 0, True),
   )
 }
 

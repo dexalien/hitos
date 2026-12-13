@@ -126,7 +126,7 @@ export const es: Dict = {
       ["Fondos atrapados por el freno del protocolo", "el freno solo retiene los cobros: el comité igual puede reembolsar y el financista igual puede hacer expire", "refund_while_protocol_paused, expire_while_protocol_paused"],
       ["Acuerdo inalcanzable o desordenado", "se verifica al acuñar el token", "open_unreachable_threshold_fails, open_unordered_milestones_fails"],
     ],
-    securityNote: "`aiken check` corre 72 tests: 65 de Hitos y 7 del template. Off-chain: 18 tests unitarios (9 de Hitos y 9 del template) y dos end-to-end en una devnet Yaci; el de Hitos recorre todas las ramas, modo aprobación incluido.",
+    securityNote: "`aiken check` corre 81 tests: 74 de Hitos (9 de ellos tests de propiedades, cada uno con 100 casos aleatorios) y 7 del template. Off-chain: 18 tests unitarios (9 de Hitos y 9 del template) y dos end-to-end en una devnet Yaci; el de Hitos recorre todas las ramas, modo aprobación incluido.",
     library: [
       { k: "Scaffold", text: "el primer commit del repo es `cardano-init --contracts-library --devnet yaci`, sin tocar." },
       { k: "Settings", text: "el validador lee el UTxO de Settings como reference input con `get_settings_datum`; `pause_protocol` frena todos los cobros." },

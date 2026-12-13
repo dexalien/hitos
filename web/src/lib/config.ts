@@ -41,7 +41,7 @@ export const agentKeys: string[] = (deployment as Deployment).agent ? [(deployme
 export const isDeployed = preprod.settings !== null && preprod.hitos !== null;
 
 /** Tested facts shown on the landing ribbon; kept in sync with `just test`. */
-export const facts = { onChainChecks: 65, e2eBranches: 9, actions: 7 };
+export const facts = { onChainChecks: 74, e2eBranches: 9, actions: 7 };
 
 export const explorer = {
   tx: (hash: string) => `${site.explorer}/transaction/${hash}`,

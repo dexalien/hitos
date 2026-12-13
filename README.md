@@ -135,7 +135,7 @@ Each one is enforced by the validator and covered by a named test in [`on-chain/
 | Withdrawing an unapproved milestone | in approval mode Withdraw needs the approval flag, and the continuation clears it for the next milestone | `withdraw_unapproved_milestone_fails`, `withdraw_keeping_the_approval_fails` |
 | Approving alone or as the executor | only the funder, or the committee with its threshold, can approve | `approve_by_one_member_fails`, `approve_by_executor_fails` |
 
-`aiken check` runs 72 tests: 65 for Hitos and 7 from the template.
+`aiken check` runs 81 tests: 74 for Hitos and 7 from the template. Nine of the Hitos tests are property tests, each run on 100 random cases: any well-formed schedule opens and any underfunded one is refused; no withdrawal pays more than the milestone or lands before its date; fewer than two members never pause or refund; and a refund short of the whole value is always refused.
 
 ## Trust model and known limits
 
@@ -150,7 +150,7 @@ What each power can and cannot do, and the limits we know of, with how each one 
 | Earlier deployments keep their rules | agreements opened on v1 and v2 stay on those scripts, which predate the payout tags and the whole-value refund: a committee could refund a v1 or v2 agreement together with another one in a single transaction and pay the funder once | new agreements open only on v3; the v1 and v2 agreements on preprod are demo ones held by demo keys, kept so their history stays readable, and no new one can be opened there from the app or the SDK |
 | Expiry is the funder's last word | after `expire_at` the funder can recover what is left even if the committee paused it, and the executor can still withdraw a due milestone until the funder does, so after expiry both can act | expiry is set by the funder at opening and visible to everyone; the app shows it on every agreement |
 | Payments in ADA only | a long agreement carries the ADA price risk; the validator tracks lovelace only, so other tokens sent into an agreement are not protected by its rules | the library and the app lock ADA only; native-token and stablecoin milestones are next, with the value checked whole |
-| No audit yet | the validator has 65 tests of its own and an end-to-end devnet run of every branch, but no external review | the audit comes before any mainnet funds |
+| No audit yet | the validator has 74 tests of its own, 9 of them property tests over random cases, and an end-to-end devnet run of every branch, but no external review | the audit comes before any mainnet funds |
 
 ## An agent as executor
 
@@ -199,8 +199,8 @@ To follow one agreement, open the [thread-token policy](https://preprod.cardanos
 | Public repository created after the opening | created 10 Dec 2026, 13:39 UTC |
 | First commit is the cardano-init output, untouched | [`d2decf0`](https://github.com/dexalien/hitos/commit/d2decf0): `cardano-init 0.6.1 --contracts-library --devnet yaci` |
 | Uses ContractsLibrary | Settings read in the validator; `smart_wallet/checks.members_signed` for the committee; `@contracts-library/meshjs` for the Settings transactions |
-| `just build` and `just test` pass, including the devnet end-to-end tests | 72 Aiken checks, 18 off-chain unit tests, and two end-to-end tests on Yaci DevKit ([Hitos](off-chain/src/hitos.integration.test.ts), which runs every branch, approval mode included, and the template's) |
-| Our own tests for our validators | 65 tests in [`hitos.ak`](on-chain/validators/hitos.ak), 9 off-chain unit tests in [`hitos.test.ts`](off-chain/src/hitos.test.ts) and [`sdk.test.ts`](off-chain/src/sdk.test.ts), and the Hitos end-to-end test |
+| `just build` and `just test` pass, including the devnet end-to-end tests | 81 Aiken tests, 18 off-chain unit tests, and two end-to-end tests on Yaci DevKit ([Hitos](off-chain/src/hitos.integration.test.ts), which runs every branch, approval mode included, and the template's) |
+| Our own tests for our validators | 74 tests in [`hitos.ak`](on-chain/validators/hitos.ak), 9 of them property tests, 9 off-chain unit tests in [`hitos.test.ts`](off-chain/src/hitos.test.ts) and [`sdk.test.ts`](off-chain/src/sdk.test.ts), and the Hitos end-to-end test |
 | What came from the template | [`giftcard.ak`](on-chain/validators/giftcard.ak), [`spec/giftcard.md`](spec/giftcard.md), the off-chain gift card and Settings modules, their 7 Aiken checks, 9 unit tests and end-to-end test come from cardano-init untouched; everything else is ours |
 | Validators on preprod, with addresses and policy IDs in the README | the table at the top of this page |
 | Team members and an overview in the README | [Team](#team) and this page |
@@ -223,7 +223,7 @@ The CIP-57 blueprint is the only interface between on-chain and off-chain: the o
 
 | Path | Contents |
 |---|---|
-| [`on-chain/validators/hitos.ak`](on-chain/validators/hitos.ak) | The validator (mint and spend) and its 65 tests |
+| [`on-chain/validators/hitos.ak`](on-chain/validators/hitos.ak) | The validator (mint and spend) and its 74 tests |
 | [`on-chain/lib/hitos/types.ak`](on-chain/lib/hitos/types.ak) | Datum, redeemer and mint-action types |
 | [`off-chain/src/hitos.ts`](off-chain/src/hitos.ts) | Transaction builders: open, withdraw, approve, pause/resume, refund, expire, co-sign; reads and acts on every deployment |
 | [`off-chain/src/sdk.ts`](off-chain/src/sdk.ts) | `connectHitos`: the live deployment preconfigured, for platforms that embed Hitos ([guide](docs/sdk.md)); [`sdk-example.ts`](off-chain/src/sdk-example.ts) runs the guide on preprod |
@@ -309,7 +309,7 @@ The protocol runs on preprod today, and it moves to mainnet only after an indepe
 
 | Stage | What happens | Done when |
 |---|---|---|
-| 1 · Audit | An independent audit of `hitos.ak`, starting from the [specification](spec/hitos.md), the guardrails table and the validator's 65 tests | the findings are fixed and the report is published in the repository |
+| 1 · Audit | An independent audit of `hitos.ak`, starting from the [specification](spec/hitos.md), the guardrails table and the validator's 74 tests | the findings are fixed and the report is published in the repository |
 | 2 · Guarded launch | Settings and Hitos on mainnet, with the protocol brake held by a 2-of-3 multisig instead of a test key, and small agreements only | no single key can pull the brake and every launch transaction is listed here, as preprod is today |
 | 3 · First users | Grant programs and DAO treasuries that pay builders in milestones, and teams that pay agents per job | real agreements open, with their history readable in the app |
 | 4 · Scale | Stablecoin milestones, an indexer for agreements and a committee service for parties without their own | the items in [What comes next](#what-comes-next) are shipped |
