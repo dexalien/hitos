@@ -5,6 +5,7 @@ import deploymentV3 from "../../../deployments/preprod-v3.json";
 export const site = {
   name: "Hitos",
   repo: "https://github.com/dexalien/hitos",
+  x: "https://x.com/hitos_2026",
   explorer: "https://preprod.cardanoscan.io",
 };
 

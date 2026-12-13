@@ -83,6 +83,10 @@ export function Footer() {
             {t.footer.repo}
             <ArrowUpRight className="size-4" aria-hidden />
           </a>
+          <a href={site.x} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 px-3 text-sm text-ink-soft hover:text-ink">
+            @hitos_2026
+            <ArrowUpRight className="size-4" aria-hidden />
+          </a>
           <LinkButton href="/docs" variant="ghost">
             {t.footer.docs}
             <ArrowRight className="size-4" aria-hidden />
