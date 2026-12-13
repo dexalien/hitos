@@ -319,6 +319,19 @@ To deploy your own instance, set `MNEMONIC` (a funded preprod test wallet) and `
 | Every branch exercised on a Yaci devnet, including attempts the validator refuses (a withdrawal while paused or under the protocol brake, one member acting alone); on preprod, the agent's withdrawal while paused fails evaluation against the deployed script | Rejected attempts leave no transaction on preprod by design: the network refuses them before submission |
 | The web app reads the script address with no key and builds and submits real transactions with a CIP-30 wallet; on the first deployment, an agreement [opened](https://preprod.cardanoscan.io/transaction/9645d161c0b5173b97c5f240638e1f7c1d9ded936a47ad3d32205b449251a1a5) and a milestone [withdrawn](https://preprod.cardanoscan.io/transaction/0d6165d1cb8002ea32ba598592816cefc32fd2e891cdf9e8dc1d3e81187573b4) from the deployed app with Lace | The **Sample** and **▶ Story** views add fixed example data, to show every state at a glance |
 
+## What we learned
+
+| Lesson | What it changed in Hitos |
+|---|---|
+| Everything the validator does not check is unprotected | other tokens, extra lovelace, an attached reference script and the stake part of the address were outside the first rules; the validator now asks for an enterprise address, only ADA and the thread token, the exact amount still owed and no reference script |
+| One payment can count twice | each agreement counts its own inputs and tags its payouts, so one output never pays two agreements |
+| The validity range is the only clock | unlock dates are checked against its start, and the withdrawal cutoff at expiry against its end |
+| Reading the code as an attacker finds more than adding features | each review found something real: five deployments in three days, each recorded in the [specification](spec/hitos.md#deployments) |
+| Properties over examples | fourteen rules run on random schedules, amounts and signer sets, one of them a whole lifecycle |
+| The devnet and preprod do not behave the same | every change runs on both before it counts as done |
+
+The friction we met along the way, with a suggestion for each point, is in the [developer-experience notes](docs/devex-notes.md).
+
 ## What comes next
 
 | Next | Why |
