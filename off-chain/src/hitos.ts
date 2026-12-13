@@ -401,9 +401,11 @@ export class HitosContract {
 
   /**
    * The executor withdraws the next milestone. Valid from its `unlockAt`; the
-   * Settings UTxO is attached so the script can check the protocol brake.
+   * Settings UTxO is attached so the script can check the protocol brake. From
+   * v4 it must also end by the expiry, so it carries an end `validForMs` after
+   * now (two minutes by default, which keeps it inside a short devnet's horizon).
    */
-  withdraw = async (a: AgreementUtxo): Promise<BuiltTx> => {
+  withdraw = async (a: AgreementUtxo, opts: { validForMs?: number } = {}): Promise<BuiltTx> => {
     const [milestone, ...rest] = a.agreement.milestones;
     if (milestone === undefined) throw new Error("No milestone left");
     if (milestone.unlockAt > Date.now()) {
@@ -418,8 +420,7 @@ export class HitosContract {
     if (now >= a.agreement.expireAt) {
       throw new Error("The agreement has expired: only the funder can act on it now");
     }
-    // From v4 a withdrawal must end by the expiry; ten minutes is plenty to sign.
-    const until = Math.min(a.agreement.expireAt, now + 10 * 60_000);
+    const until = Math.min(a.agreement.expireAt, now + (opts.validForMs ?? 2 * 60_000));
     const last = rest.length === 0;
     return this.builder.build(
       [
