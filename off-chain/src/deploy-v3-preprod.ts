@@ -1,5 +1,6 @@
-// Deploy the current validator (v3: tagged payouts, whole-value refunds) on
-// preprod, next to the earlier deployments, and record it in
+// Historical record of the third deployment (v3: tagged payouts, whole-value refunds),
+// run when that validator was the current one: it deployed it on preprod,
+// next to the earlier deployments, and recorded it in
 // ../deployments/preprod-v3.json.
 //
 //   npx tsx src/deploy-v3-preprod.ts          record the v3 address (reuses Settings)
@@ -7,7 +8,7 @@
 //                                             withdraw, a co-signed pause and a refund
 //
 // Same configuration as deploy-preprod.ts. The Settings instance is reused, so
-// the protocol brake covers both deployments.
+// the protocol brake covers every deployment.
 
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 

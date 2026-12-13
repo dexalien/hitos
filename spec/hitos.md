@@ -81,7 +81,7 @@ In approval mode, Withdraw needs `next_approved`, and its continuation sets it b
 | Time manipulation | Unlock dates and the funder's expiry use the lower bound of the validity range, and the withdrawal cutoff at `expire_at` uses the upper bound; an unbounded side is refused |
 | Altered continuation datum | The expected datum is rebuilt and compared whole |
 | Tranche or refund to the wrong address | Payouts are checked against `executor` and `funder`, and must carry the tag |
-| Committee keeping part of a refund | Refund must return everything the agreement holds, not only the milestones |
+| Committee keeping part of a refund | Refund must return everything the agreement holds |
 | Withdraw during a dispute | `status` must be `Active` and Settings `pause_protocol` must be false |
 | Agreement at a stake variant of the address | Open requires the enterprise script address |
 | Other assets slipped into an agreement | Open and every continuation hold only lovelace and the thread token |

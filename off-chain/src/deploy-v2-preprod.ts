@@ -5,7 +5,7 @@
 //   npx tsx src/deploy-v2-preprod.ts --demo   also run an approval-mode agreement
 //
 // Same configuration as deploy-preprod.ts. The Settings instance is reused, so
-// the protocol brake covers both deployments.
+// the protocol brake covers every deployment.
 
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 

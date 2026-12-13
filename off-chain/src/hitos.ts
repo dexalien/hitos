@@ -97,7 +97,7 @@ export const MIN_EXPIRY_GAP_MS = 60 * 60_000;
 /** Spend redeemer indexes, in the order of the on-chain `Action` type. */
 const ACTION = { Withdraw: 0, Approve: 1, Pause: 2, Resume: 3, Refund: 4, Expire: 5 } as const;
 export type Action = keyof typeof ACTION;
-/** A Hitos deployment: 1 and 2 are kept so their agreements keep working. */
+/** A Hitos deployment: 1 to 4 are kept so their agreements keep working. */
 export type Version = 1 | 2 | 3 | 4 | 5;
 
 /**
