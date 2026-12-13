@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { withdrawWindow } from "./hitos.js";
 import { PREPROD, connectHitos, providerFromKey } from "./sdk.js";
 
 // A provider that is never called: these tests only check wiring.
@@ -32,6 +33,47 @@ describe("Both deployments", () => {
     const v1 = hitos.deployments.find((d) => d.version === 1)!;
     expect(v1.policyId).toBe("c2167651fa4b47fc898994b949d3c56f40be05060f931734759b963e");
     expect(v1.address).toBe("addr_test1wrppvaj3lf950lyf3x2tjjwnc4h5p0s9qc8ex9e5wkdev0scklgak");
+  });
+});
+
+describe("Fourth deployment", () => {
+  it("rebuilds the ADA-only deployment's address from its compiled code", () => {
+    const hitos = connectHitos({ provider: offline, wallet: {} as never });
+    const v4 = hitos.deployments.find((d) => d.version === 4)!;
+    expect(v4.policyId).toBe("b4e45251dacf722883b9e1395d7f5fe93adabb4234fad3bc29feefc5");
+    expect(v4.address).toBe("addr_test1wz6wg5j3mt8hy2yrh8snjhtltl5n4k4mgg6045au98lwl3g6f6hcp");
+    expect(hitos.deployments.map((d) => d.version)).toEqual([5, 4, 3, 2, 1]);
+  });
+});
+
+describe("Mainnet", () => {
+  it("serves the current validator only, at a mainnet address", () => {
+    const hitos = connectHitos({
+      provider: offline,
+      wallet: {} as never,
+      deployment: {
+        ...PREPROD,
+        network: "mainnet",
+        hitos: { ...PREPROD.hitos, address: "addr1w9xrcgwus3h95epplz4lkfu03fqxg9rnpmktqx8phq3pj4s8358jy" },
+      },
+    });
+    expect(hitos.deployments.map((d) => d.version)).toEqual([5]);
+    expect(hitos.address.startsWith("addr1")).toBe(true);
+    expect(providerFromKey("mainnetAbc", "mainnet").constructor.name).toBe("BlockfrostProvider");
+  });
+});
+
+describe("Withdrawal window", () => {
+  const MIN = 60_000;
+  it("ends two minutes out, and never past the expiry", () => {
+    expect(withdrawWindow({ now: 0, expireAt: 60 * MIN, version: 5 }).until).toBe(2 * MIN);
+    expect(withdrawWindow({ now: 0, expireAt: MIN, version: 5 }).until).toBe(MIN);
+    expect(withdrawWindow({ now: 0, expireAt: 60 * MIN, version: 4, validForMs: 5 * MIN }).until).toBe(5 * MIN);
+  });
+  it("refuses at or past the expiry from v4 on, and leaves earlier deployments to their own rule", () => {
+    expect(() => withdrawWindow({ now: MIN, expireAt: MIN, version: 5 })).toThrow(/expired/);
+    expect(() => withdrawWindow({ now: 2 * MIN, expireAt: MIN, version: 4 })).toThrow(/expired/);
+    expect(withdrawWindow({ now: 2 * MIN, expireAt: MIN, version: 3 }).until).toBe(4 * MIN);
   });
 });
 

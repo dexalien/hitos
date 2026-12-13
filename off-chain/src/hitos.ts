@@ -33,6 +33,7 @@ import { bundledBlueprint } from "./blueprint.generated.js";
 import { HITOS_V1_CODE } from "./legacy-v1.js";
 import { HITOS_V2_CODE } from "./legacy-v2.js";
 import { HITOS_V3_CODE } from "./legacy-v3.js";
+import { HITOS_V4_CODE } from "./legacy-v4.js";
 
 // Off-chain bindings for the Hitos validator: optimistic milestone payments
 // with a dispute pause. One script is both the thread-token policy (mint) and
@@ -96,14 +97,34 @@ export const MIN_EXPIRY_GAP_MS = 60 * 60_000;
 const ACTION = { Withdraw: 0, Approve: 1, Pause: 2, Resume: 3, Refund: 4, Expire: 5 } as const;
 export type Action = keyof typeof ACTION;
 /** A Hitos deployment: 1 and 2 are kept so their agreements keep working. */
-export type Version = 1 | 2 | 3 | 4;
+export type Version = 1 | 2 | 3 | 4 | 5;
+
+/**
+ * When a withdrawal built at `now` stops being valid. From v4 on withdrawals
+ * close at the expiry, so the end is capped there and a withdrawal at or past
+ * it is refused before anything is built; earlier deployments keep their own
+ * rule and only get the signing window.
+ */
+export function withdrawWindow(input: {
+  now: number;
+  expireAt: number;
+  version: Version;
+  validForMs?: number;
+}): { until: number } {
+  const window = input.now + (input.validForMs ?? 2 * 60_000);
+  if (input.version < 4) return { until: window };
+  if (input.now >= input.expireAt) {
+    throw new Error("The agreement has expired: only the funder can act on it now");
+  }
+  return { until: Math.min(input.expireAt, window) };
+}
 
 /** The first deployment's `Action` type, before `Approve` existed. */
 const ACTION_V1: Partial<Record<Action, number>> = { Withdraw: 0, Pause: 1, Resume: 2, Refund: 3, Expire: 4 };
 
 // ------------------------------- data mapping ---------------------------------
 
-export function agreementToData(a: Agreement, version: Version = 4) {
+export function agreementToData(a: Agreement, version: Version = 5) {
   if (version === 1) {
     return mConStr0([
       a.funder,
@@ -241,15 +262,20 @@ export class HitosContract {
     // The earlier deployments exist on the test networks only: a mainnet
     // instance serves the current validator and nothing else.
     this.deployments = [
-      { version: 4, script: this.script, policyId: this.policyId, address: this.address },
+      { version: 5, script: this.script, policyId: this.policyId, address: this.address },
       ...(input.network === "mainnet"
         ? []
-        : [legacy(3, HITOS_V3_CODE), legacy(2, HITOS_V2_CODE), legacy(1, HITOS_V1_CODE)]),
+        : [
+            legacy(4, HITOS_V4_CODE),
+            legacy(3, HITOS_V3_CODE),
+            legacy(2, HITOS_V2_CODE),
+            legacy(1, HITOS_V1_CODE),
+          ]),
     ];
   }
 
   private dep(a: AgreementUtxo) {
-    return this.deployments.find((d) => d.version === (a.version ?? 4))!;
+    return this.deployments.find((d) => d.version === (a.version ?? 5))!;
   }
 
   /** Enterprise address of a payment key hash, on this network. */
@@ -372,7 +398,7 @@ export class HitosContract {
   };
 
   private spendPart(a: AgreementUtxo, action: Action) {
-    const index = (a.version ?? 4) === 1 ? ACTION_V1[action] : ACTION[action];
+    const index = (a.version ?? 5) === 1 ? ACTION_V1[action] : ACTION[action];
     if (index === undefined) throw new Error(`${action} is not available on this agreement`);
     return spend.plutus({
       utxo: a.utxo,
@@ -419,8 +445,9 @@ export class HitosContract {
   /**
    * The executor withdraws the next milestone. Valid from its `unlockAt`; the
    * Settings UTxO is attached so the script can check the protocol brake. From
-   * v4 it must also end by the expiry, so it carries an end `validForMs` after
-   * now (two minutes by default, which keeps it inside a short devnet's horizon).
+   * v4 on it must also end by the expiry, so it carries an end `validForMs`
+   * after now (two minutes by default, which keeps it inside a short devnet's
+   * horizon): see `withdrawWindow`.
    */
   withdraw = async (a: AgreementUtxo, opts: { validForMs?: number } = {}): Promise<BuiltTx> => {
     const [milestone, ...rest] = a.agreement.milestones;
@@ -433,14 +460,12 @@ export class HitosContract {
     if (a.agreement.requireApproval && !a.agreement.nextApproved) {
       throw new Error("This milestone needs an approval before it can be withdrawn");
     }
-    const now = Date.now();
-    // Withdrawals close at expiry from v4 on; earlier deployments keep their own rule.
-    const cutoff = (a.version ?? 4) >= 4;
-    if (cutoff && now >= a.agreement.expireAt) {
-      throw new Error("The agreement has expired: only the funder can act on it now");
-    }
-    const window = now + (opts.validForMs ?? 2 * 60_000);
-    const until = cutoff ? Math.min(a.agreement.expireAt, window) : window;
+    const { until } = withdrawWindow({
+      now: Date.now(),
+      expireAt: a.agreement.expireAt,
+      version: a.version ?? 5,
+      validForMs: opts.validForMs,
+    });
     const last = rest.length === 0;
     return this.builder.build(
       [

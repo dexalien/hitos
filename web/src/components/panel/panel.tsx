@@ -335,11 +335,11 @@ export function Panel() {
     // Your move: something to collect, resume or recover now, or a tranche of yours due within a day.
     // Pausing is always open to a member, so it does not count on its own.
     const rank = (r: (typeof rows)[number]) => {
-      const acts = actionsFor(r.agreement, me, now, live && protocol?.paused === true);
+      const acts = actionsFor(r.agreement, me, now, live && protocol?.paused === true, r.utxo?.version ?? 5);
       return acts.includes("withdraw") ? 0 : acts.includes("expire") ? 1 : acts.includes("approve") ? 2 : acts.includes("resume") ? 4 : 3;
     };
     const mine = (r: (typeof rows)[number]) =>
-      actionsFor(r.agreement, me, now, live && protocol?.paused === true).some((x) => x !== "pause") ||
+      actionsFor(r.agreement, me, now, live && protocol?.paused === true, r.utxo?.version ?? 5).some((x) => x !== "pause") ||
       (r.agreement.executor === me &&
         r.agreement.status === "Active" &&
         (r.agreement.milestones[0]?.unlockAt ?? 0) - now < 86_400_000);
@@ -671,7 +671,7 @@ export function Panel() {
                           live={live && Boolean(r.utxo)}
                           fresh={fresh.includes(r.tokenName)}
                           protocolPaused={live && protocol?.paused === true}
-                          version={r.utxo?.version ?? 4}
+                          version={r.utxo?.version ?? 5}
                           onAction={canSign && r.utxo ? (act) => void onAction(r.utxo!, act) : undefined}
                         />
                       ))}

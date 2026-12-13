@@ -120,6 +120,8 @@ export const es: Dict = {
       ["Manipular el tiempo", "las fechas de desbloqueo usan el inicio del rango de validez y el corte de cobros su final", "withdraw_before_unlock_fails, expire_at_deadline_fails"],
       ["Continuación alterada", "el datum esperado se reconstruye y se compara entero", "withdraw_with_altered_datum_fails"],
       ["Cobrar de más", "la continuación conserva input − tramo", "withdraw_taking_more_than_the_milestone_fails"],
+      ["Valor por encima del cronograma", "un acuerdo tiene exactamente la suma de los hitos que quedan, en cada paso", "prop_open_with_any_other_amount_fails, prop_whole_lifecycle_conserves_value"],
+      ["Adjuntar un script de referencia", "se rechaza al abrir y en cada continuación", "open_with_a_reference_script_fails, continuation_with_a_reference_script_fails"],
       ["Cobrar durante una disputa", "estado Active y Settings sin pausa", "withdraw_while_agreement_paused_fails, withdraw_while_protocol_paused_fails"],
       ["Un miembro solo", "members_signed de ContractsLibrary con el umbral", "pause_by_one_member_fails, pause_by_executor_fails"],
       ["Reembolsar a otro, o solo una parte", "todo lo que tiene el acuerdo llega al financista, marcado para este acuerdo", "refund_to_someone_else_fails, refund_keeping_the_extra_fails"],
@@ -128,7 +130,7 @@ export const es: Dict = {
       ["Fondos atrapados por el freno del protocolo", "el freno solo retiene los cobros: el comité igual puede reembolsar y el financista igual puede hacer expire", "refund_while_protocol_paused, expire_while_protocol_paused"],
       ["Acuerdo inalcanzable o desordenado", "se verifica al acuñar el token", "open_unreachable_threshold_fails, open_unordered_milestones_fails"],
     ],
-    securityNote: "`aiken check` corre 87 tests: 80 de Hitos (10 de ellos tests de propiedades, cada uno con 100 casos aleatorios) y 7 del template. Off-chain: 19 tests unitarios (10 de Hitos y 9 del template) y dos end-to-end en una devnet Yaci; el de Hitos recorre todas las ramas, modo aprobación incluido.",
+    securityNote: "`aiken check` corre 94 tests: 87 de Hitos (14 de ellos tests de propiedades, cada uno con 100 casos aleatorios) y 7 del template. Off-chain: 23 tests unitarios (14 de Hitos y 9 del template) y dos end-to-end en una devnet Yaci; el de Hitos recorre todas las ramas, modo aprobación incluido.",
     library: [
       { k: "Scaffold", text: "el primer commit del repo es `cardano-init --contracts-library --devnet yaci`, sin tocar." },
       { k: "Settings", text: "el validador lee el UTxO de Settings como reference input con `get_settings_datum`; `pause_protocol` frena todos los cobros." },

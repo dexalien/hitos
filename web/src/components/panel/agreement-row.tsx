@@ -27,11 +27,19 @@ function left(ms: number) {
  * `protocolPaused` is the global Settings brake: the validator refuses every
  * Withdraw while it is on, so the button is not offered.
  */
-export function actionsFor(a: Agreement, me: string | null, now: number, protocolPaused = false): RowAction[] {
+export function actionsFor(
+  a: Agreement,
+  me: string | null,
+  now: number,
+  protocolPaused = false,
+  version: 1 | 2 | 3 | 4 | 5 = 5,
+): RowAction[] {
   if (!me) return [];
   const out: RowAction[] = [];
   const next = a.milestones[0];
-  if (me === a.executor && a.status === "Active" && next && next.unlockAt <= now && !protocolPaused && !awaitingApproval(a)) out.push("withdraw");
+  // From v4 on withdrawals close at the expiry.
+  const open = version < 4 || now < a.expireAt;
+  if (me === a.executor && a.status === "Active" && next && next.unlockAt <= now && open && !protocolPaused && !awaitingApproval(a)) out.push("withdraw");
   if (next && a.status === "Active" && awaitingApproval(a) && (me === a.funder || a.members.includes(me))) out.push("approve");
   if (a.members.includes(me)) out.push(...(a.status === "Active" ? (["pause"] as const) : (["resume", "refund"] as const)));
   if (me === a.funder && a.expireAt < now) out.push("expire");
@@ -50,7 +58,7 @@ export function AgreementRow({
   busy,
   live,
   protocolPaused = false,
-  version = 4,
+  version = 5,
 }: {
   tokenName: string;
   agreement: Agreement;
@@ -65,12 +73,12 @@ export function AgreementRow({
   fresh?: boolean;
   /** The global Settings brake is on: nobody can withdraw. */
   protocolPaused?: boolean;
-  /** Which deployment holds it: 1 to 3 are earlier ones, 4 the current. */
-  version?: 1 | 2 | 3 | 4;
+  /** Which deployment holds it: 1 to 4 are earlier ones, 5 the current. */
+  version?: 1 | 2 | 3 | 4 | 5;
 }) {
   const { t, fmt } = useT();
   const paused = a.status === "Paused";
-  const actions = onAction ? actionsFor(a, me, now, protocolPaused) : [];
+  const actions = onAction ? actionsFor(a, me, now, protocolPaused, version) : [];
   const isAgent = agentKeys.includes(a.executor);
   // Every role on the demo committee's test wallet: say so, so nobody reads it as three people.
   const demo = a.members.every((k) => demoKeys.includes(k)) && demoKeys.includes(a.funder);
@@ -391,7 +399,7 @@ export function AgreementRow({
 type HistoryRow = { hash: string; time: number; action: string; mem: number; steps: number };
 
 /** Every transaction that moved this agreement, decoded from the redeemer the validator ran. */
-function History({ tokenName, version }: { tokenName: string; version: 1 | 2 | 3 | 4 }) {
+function History({ tokenName, version }: { tokenName: string; version: 1 | 2 | 3 | 4 | 5 }) {
   const { t, fmt } = useT();
   const [open, setOpen] = useState(false);
   const [rows, setRows] = useState<HistoryRow[] | null>(null);

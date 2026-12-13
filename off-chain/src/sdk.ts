@@ -32,13 +32,13 @@ export const PREPROD: HitosDeployment = {
     tokenName: "73657474696e6773",
     address: "addr_test1wpnx220u9jh63y8neu9v48ncp8egxludz2nz63kh7hgunwghezvel",
   },
-  // v4, the current deployment. The earlier ones (v1 c2167651…, v2 a7d595b4…,
-  // v3 b1003d62…) are rebuilt by HitosContract, so their agreements are listed
-  // and acted on too.
+  // v5, the current deployment. The earlier ones (v1 c2167651…, v2 a7d595b4…,
+  // v3 b1003d62…, v4 b4e45251…) are rebuilt by HitosContract, so their
+  // agreements are listed and acted on too.
   hitos: {
-    scriptHash: "b4e45251dacf722883b9e1395d7f5fe93adabb4234fad3bc29feefc5",
-    address: "addr_test1wz6wg5j3mt8hy2yrh8snjhtltl5n4k4mgg6045au98lwl3g6f6hcp",
-    policyId: "b4e45251dacf722883b9e1395d7f5fe93adabb4234fad3bc29feefc5",
+    scriptHash: "4c3c21dc846e5a6421f8abfb278f8a406414730eecb018e1b8221956",
+    address: "addr_test1wpxrcgwus3h95epplz4lkfu03fqxg9rnpmktqx8phq3pj4sueqmap",
+    policyId: "4c3c21dc846e5a6421f8abfb278f8a406414730eecb018e1b8221956",
   },
 };
 

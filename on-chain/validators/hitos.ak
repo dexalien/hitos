@@ -50,11 +50,13 @@ validator hitos(settings_policy: PolicyId, settings_token_name: AssetName) {
         expect datum: HitosDatum = raw
         and {
           name == token_name,
+          output.reference_script == None,
           well_formed(datum),
           // Only ADA and the thread token: the rules track lovelace, so any
           // other asset would sit outside them.
           only_ada_and_token(output.value, policy_id, token_name),
-          lovelace_of(output.value) >= total(datum.milestones),
+          // Exactly the sum of the milestones: nothing rides above the schedule.
+          lovelace_of(output.value) == total(datum.milestones),
         }
       }
       // Burning is always allowed: a token can only be burned by spending the
@@ -287,14 +289,14 @@ fn burns(tx: Transaction, policy: PolicyId, token_name: AssetName) -> Bool {
 }
 
 /// Exactly one output back at the agreement's address, holding the thread
-/// token, at least `min_lovelace`, and exactly `expected` as inline datum.
+/// token, exactly `lovelace`, and exactly `expected` as inline datum.
 fn continues(
   tx: Transaction,
   own_address: Address,
   policy: PolicyId,
   token_name: AssetName,
   expected: HitosDatum,
-  min_lovelace: Int,
+  lovelace: Int,
 ) -> Bool {
   expect [output] = list.filter(
     tx.outputs,
@@ -304,7 +306,9 @@ fn continues(
   let expected_data: Data = expected
   and {
     only_ada_and_token(output.value, policy, token_name),
-    lovelace_of(output.value) >= min_lovelace,
+    lovelace_of(output.value) == lovelace,
+    // No reference script riding along: it would raise every later fee.
+    output.reference_script == None,
     raw == expected_data,
   }
 }
@@ -1371,6 +1375,172 @@ test withdraw_ending_exactly_at_expiry() {
     Withdraw,
     Transaction { ..tx, validity_range: interval.between(1_000, 10_000) },
   )
+}
+
+// v5: exact amounts, no reference scripts, whole lifecycles ------------------
+
+test open_with_a_reference_script_fails() fail {
+  let tx = open_tx(t_datum(two_milestones(), Active), 30_000_000, t_script())
+  expect [out] = tx.outputs
+  run_open(
+    Transaction {
+      ..tx,
+      outputs: [Output { ..out, reference_script: Some(t_other_policy) }],
+    },
+  )
+}
+
+test continuation_with_a_reference_script_fails() fail {
+  let cont = agreement_output(t_datum(rest(), Active), 20_000_000)
+  let tx = spend_tx(
+    t_datum(two_milestones(), Active),
+    30_000_000,
+    [
+      pay(t_executor, 10_000_000),
+      Output { ..cont, reference_script: Some(t_other_policy) },
+    ],
+    [t_executor],
+    1_000,
+    False,
+  )
+  run(t_datum(two_milestones(), Active), Withdraw, tx)
+}
+
+// Expiry is the funder's last word: a pause does not hold it back.
+test expire_while_agreement_paused() {
+  let d = t_datum(two_milestones(), Paused)
+  run(
+    d,
+    Expire,
+    spend_tx(
+      d,
+      30_000_000,
+      [pay(t_funder, 30_000_000)],
+      [t_funder],
+      10_001,
+      True,
+    ),
+  )
+}
+
+/// Withdraw every milestone of `remaining` in order, each in its own
+/// transaction, pausing and resuming before each one when `disputed`. True
+/// when every step passes and the agreement holds exactly `held` throughout.
+fn withdraw_all(remaining: List<Milestone>, held: Int, disputed: Bool) -> Bool {
+  when remaining is {
+    [] -> held == 0
+    [m, ..later] -> {
+      let d = t_datum(remaining, Active)
+      let paused = t_datum(remaining, Paused)
+      let dispute = or {
+        !disputed,
+        and {
+          run(
+            d,
+            Pause,
+            spend_tx(
+              d,
+              held,
+              [agreement_output(paused, held)],
+              [t_m1, t_m2],
+              m.unlock_at,
+              False,
+            ),
+          ),
+          run(
+            paused,
+            Resume,
+            spend_tx(
+              paused,
+              held,
+              [agreement_output(d, held)],
+              [t_m2, t_m3],
+              m.unlock_at,
+              False,
+            ),
+          ),
+        },
+      }
+      let left = held - m.amount
+      let outputs = when later is {
+        [] -> [pay(t_executor, m.amount)]
+        _ ->
+          [
+            pay(t_executor, m.amount),
+            agreement_output(t_datum(later, Active), left),
+          ]
+      }
+      let withdrawn = run(
+        d,
+        Withdraw,
+        spend_tx(d, held, outputs, [t_executor], m.unlock_at, later == []),
+      )
+      dispute && withdrawn && withdraw_all(later, left, disputed)
+    }
+  }
+}
+
+// A whole lifecycle: any schedule opens with exactly its sum, every milestone
+// is withdrawn in order (with a pause and a resume before each one, or
+// without), each step leaves exactly what is still owed, and nothing is left
+// at the end.
+test prop_whole_lifecycle_conserves_value(
+  case via fuzz.both(any_schedule(), fuzz.bool()),
+) {
+  let (ms, disputed) = case
+  and {
+    run_open(open_tx(t_datum(ms, Active), total(ms), t_script())),
+    withdraw_all(ms, total(ms), disputed),
+  }
+}
+
+// The agreement holds exactly what is owed: one lovelace more or less at
+// opening, or in a continuation, is refused.
+test prop_open_with_any_other_amount_fails(
+  case via fuzz.both(any_schedule(), off_by()),
+) fail {
+  let (ms, delta) = case
+  run_open(open_tx(t_datum(ms, Active), total(ms) + delta, t_script()))
+}
+
+test prop_withdraw_leaving_any_other_amount_fails(delta via off_by()) fail {
+  let d = t_datum(two_milestones(), Active)
+  run(
+    d,
+    Withdraw,
+    spend_tx(
+      d,
+      30_000_000,
+      [
+        pay(t_executor, 10_000_000),
+        agreement_output(t_datum(rest(), Active), 20_000_000 + delta),
+      ],
+      [t_executor],
+      1_000,
+      False,
+    ),
+  )
+}
+
+test prop_pause_leaving_any_other_amount_fails(delta via off_by()) fail {
+  let d = t_datum(two_milestones(), Active)
+  run(
+    d,
+    Pause,
+    spend_tx(
+      d,
+      30_000_000,
+      [agreement_output(t_datum(two_milestones(), Paused), 30_000_000 + delta)],
+      [t_m1, t_m2],
+      1_000,
+      False,
+    ),
+  )
+}
+
+/// A non-zero difference, in either direction.
+fn off_by() -> Fuzzer<Int> {
+  fuzz.either(fuzz.int_between(1, 5_000_000), fuzz.int_between(-5_000_000, -1))
 }
 
 // Shared test vector with off-chain/src/hitos.test.ts: both sides must derive

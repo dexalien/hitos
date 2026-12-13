@@ -1,0 +1,38 @@
+{
+  "network": "preprod",
+  "settings": {
+    "policyId": "666529fc2cafa890f3cf0aca9e7809f2837f8d12a62d46d7f5d1c9b9",
+    "tokenName": "73657474696e6773",
+    "address": "addr_test1wpnx220u9jh63y8neu9v48ncp8egxludz2nz63kh7hgunwghezvel"
+  },
+  "hitos": {
+    "scriptHash": "4c3c21dc846e5a6421f8abfb278f8a406414730eecb018e1b8221956",
+    "address": "addr_test1wpxrcgwus3h95epplz4lkfu03fqxg9rnpmktqx8phq3pj4sueqmap",
+    "policyId": "4c3c21dc846e5a6421f8abfb278f8a406414730eecb018e1b8221956"
+  },
+  "transactions": {
+    "Open in approval mode": "275ac97204ea6800846119baa4fdeb44553d418f3394e46ab492f6075980b3eb",
+    "Approve milestone 1 (2 of 3)": "0c5459bd078e22b6a978b2225b573c500245181e1e287d640f3b8cc48c9dfa33",
+    "Withdraw approved milestone 1": "9fc030a1b9f25e20c658e3081ab54091604427dafaf7d36f756aedb46c2fc2d6",
+    "Open (refunded)": "38a1ecf0d94fa7d499beb7817ab0fbb43ebd100ddfd23f4381e0646d3d91024d",
+    "Pause (co-signed)": "a6be197f5b2265b7027a00b238fc3368dee471b76349ee7347620699c2beb406",
+    "Resume (a different 2 of 3)": "8bf3ab6ecdab23e0238cdcc7b4e3c293792408498e77ad537a06b3f7e33c947b",
+    "Pause again (2 of 3)": "18fefdd3f46711385de7e12ac867d7e10d3082ebf62bffe572bf787baabb307a",
+    "Refund, whole value (2 of 3)": "3eeb5c72aeacbdf9bb12ec981642993894f9c4140442cdee8a3c607ece75d024",
+    "Open (expiring)": "d9f59a5c16bf5416d7b4a973572f81499e140f18d3c2aa247da3223d380fb63b",
+    "Expire (funder)": "3884b19b7dd499846e6b3f29aa933102b2ed68e3408177b4c3ea63e320e2c6be"
+  },
+  "demo": {
+    "approval": "34d3b7de49f73408b73f8a7ed55e2dac0cfdd22ba5bd6c21ba43125ff8e9d41f",
+    "refunded": "7a4040754af2128f431ebbaf1597b7b813f3f104cb8de31ec3b9d2198f395933",
+    "expired": "455f5604df852bf712ca976f38b7f4d68edcdd95542e3505c03c5916271b6978"
+  },
+  "sdk": {
+    "token": "3a91f6f09db6d08d618d514a5b9ec01ec6fa33862d313068f6caa60993e98a5f",
+    "Open in approval mode": "635ed31bfb2f84d86d2cc63be52c6fc017ae4846cb1c8ec0ee3607f7943936ba",
+    "Approve (funder)": "c2a19b74a06c8d012b5a37120d95feaf923279b75ebb474394b63f7806383522",
+    "Withdraw": "305f8b0e9a928fa42e20dd89bd3d500200d0453aa68f6810099b28804483e093",
+    "Pause (co-signed)": "b26f23a603a4cdc22a6cf5d4fe0139b2bb7eae18c9c6e28b35450e84e4a86189",
+    "Refund (2 of 3)": "23d630b55286404e13d3516c6ada16a84dccd2c89b4c9af4459f61ba53089c3c"
+  }
+}

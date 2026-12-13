@@ -2,6 +2,7 @@ import deployment from "../../../deployments/preprod.json";
 import deploymentV2 from "../../../deployments/preprod-v2.json";
 import deploymentV3 from "../../../deployments/preprod-v3.json";
 import deploymentV4 from "../../../deployments/preprod-v4.json";
+import deploymentV5 from "../../../deployments/preprod-v5.json";
 
 export const site = {
   name: "Hitos",
@@ -27,13 +28,16 @@ const v1 = deployment as Deployment;
 export const preprodV2 = deploymentV2 as Deployment;
 /** The third deployment, which tagged payouts and refunded the whole value. */
 export const preprodV3 = deploymentV3 as Deployment;
-/** The current deployment (only ADA, withdrawals close at expiry): new agreements open here. */
+/** The fourth deployment: only ADA, and withdrawals close at expiry. */
 export const preprodV4 = deploymentV4 as Deployment;
+/** The current deployment (an agreement holds exactly what is owed): new agreements open here. */
+export const preprodV5 = deploymentV5 as Deployment;
 /** Settings, agent and recorded transactions come from the first deployment; `hitos` is the current one. */
-export const preprod: Deployment = { ...v1, hitos: preprodV4.hitos ?? v1.hitos };
-export type Version = 1 | 2 | 3 | 4;
+export const preprod: Deployment = { ...v1, hitos: preprodV5.hitos ?? v1.hitos };
+export type Version = 1 | 2 | 3 | 4 | 5;
 /** Every Hitos deployment that can hold agreements, current first. */
 export const hitosDeployments: { version: Version; hitos: HitosDeployment }[] = [
+  ...(preprodV5.hitos ? [{ version: 5 as const, hitos: preprodV5.hitos }] : []),
   ...(preprodV4.hitos ? [{ version: 4 as const, hitos: preprodV4.hitos }] : []),
   ...(preprodV3.hitos ? [{ version: 3 as const, hitos: preprodV3.hitos }] : []),
   ...(preprodV2.hitos ? [{ version: 2 as const, hitos: preprodV2.hitos }] : []),
@@ -45,7 +49,7 @@ export const agentKeys: string[] = (deployment as Deployment).agent ? [(deployme
 export const isDeployed = preprod.settings !== null && preprod.hitos !== null;
 
 /** Tested facts shown on the landing ribbon; kept in sync with `just test`. */
-export const facts = { onChainChecks: 80, e2eBranches: 9, actions: 7 };
+export const facts = { onChainChecks: 87, e2eBranches: 9, actions: 7 };
 
 export const explorer = {
   tx: (hash: string) => `${site.explorer}/transaction/${hash}`,

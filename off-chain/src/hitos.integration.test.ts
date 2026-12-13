@@ -199,6 +199,8 @@ async function poll<T>(fn: () => Promise<T>, ok: (v: T) => boolean, tries = 60) 
     const agreementB = (await as(funder.wallet).findAgreement(b.tokenName))!;
     await expect(as(funder.wallet).expire(agreementB)).rejects.toThrow(/not expired yet/);
     await waitUntil(provider, start + 16_000);
+    // Past the expiry the executor is refused: only the funder acts now.
+    await expect(as(executor.wallet).withdraw(agreementB)).rejects.toThrow(/expired/);
     await send(await as(funder.wallet).expire(agreementB));
     expect(await as(funder.wallet).findAgreement(b.tokenName)).toBeUndefined();
 
