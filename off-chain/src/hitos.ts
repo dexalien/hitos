@@ -73,8 +73,9 @@ export type AgreementUtxo = {
   tokenName: string;
   /**
    * Which deployment holds it: 1 is the first (no approval mode), 2 added
-   * approval mode, 3 tagged payouts and whole-value refunds, 4 (current) holds
-   * only ADA and closes withdrawals at expiry. Default 4.
+   * approval mode, 3 tagged payouts and whole-value refunds, 4 holds only ADA and
+   * closes withdrawals at expiry, 5 (current) holds exactly what is owed.
+   * Default 5.
    */
   version?: Version;
 };
@@ -232,7 +233,7 @@ export class HitosContract {
   /** Address holding every agreement. */
   readonly address: string;
   private readonly networkId: 0 | 1;
-  /** Every deployment, current first: new agreements open on v4, older ones keep working. */
+  /** Every deployment, current first: new agreements open on v5, older ones keep working. */
   readonly deployments: { version: Version; script: string; policyId: string; address: string }[];
 
   constructor(input: HitosContractInput) {
@@ -287,7 +288,7 @@ export class HitosContract {
     return { code: this.script, version: LANGUAGE_VERSION };
   }
 
-  /** Every agreement holding a thread token, at both deployments' addresses. */
+  /** Every agreement holding a thread token, at every deployment's address. */
   listAgreements = async (): Promise<AgreementUtxo[]> => {
     const found: AgreementUtxo[] = [];
     for (const d of this.deployments) {

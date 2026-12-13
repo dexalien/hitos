@@ -67,7 +67,7 @@ await cosign.sign({ signers: [walletB] });
 await cosign.submit();
 ```
 
-The last milestone must be at least 2.5 ADA (`MIN_LAST_MILESTONE`): while it waits, the agreement output holds only that amount and has to cover the network's minimum for an output with a token and a datum. `open` checks it before touching the wallet.
+The last milestone must be at least 2.5 ADA (`MIN_LAST_MILESTONE`): while it waits, the agreement output holds only that amount and has to cover the network's minimum for an output with a token and a datum. `open` checks it before touching the wallet, along with the rest of the opening rules: every milestone at least 1.5 ADA (`MIN_MILESTONE`), 0.15 ADA more on the last one for each committee member past the third (`MIN_PER_EXTRA_MEMBER`), and at least an hour between the last milestone and the expiry, because withdrawals close at the expiry. Pass `open(agreement, { minExpiryGapMs })` to change that gap.
 
 [`sdk-example.ts`](../off-chain/src/sdk-example.ts) runs this guide on preprod with real transactions: open in approval mode, approve, withdraw, a co-signed pause and a refund of everything left. Its transactions are recorded under `sdk` in [`preprod-v5.json`](../deployments/preprod-v5.json).
 

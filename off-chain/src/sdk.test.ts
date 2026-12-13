@@ -27,7 +27,7 @@ describe("SDK", () => {
   });
 });
 
-describe("Both deployments", () => {
+describe("First deployment", () => {
   it("rebuilds the first deployment's address next to the current one", () => {
     const hitos = connectHitos({ provider: offline, wallet: {} as never });
     const v1 = hitos.deployments.find((d) => d.version === 1)!;
