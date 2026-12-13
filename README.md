@@ -263,7 +263,7 @@ The CIP-57 blueprint is the only interface between on-chain and off-chain: the o
 | [`web/`](web/) | The web app: landing, docs and agreements panel |
 | [`deployments/preprod.json`](deployments/preprod.json), [`preprod-v2.json`](deployments/preprod-v2.json), [`preprod-v3.json`](deployments/preprod-v3.json), [`preprod-v4.json`](deployments/preprod-v4.json), [`preprod-v5.json`](deployments/preprod-v5.json) | Every preprod identifier and transaction, for each deployment |
 | [`spec/hitos.md`](spec/hitos.md) | Protocol specification |
-| [`docs/devex-notes.md`](docs/devex-notes.md) | Developer-experience notes: what worked, where we got stuck, and a suggestion for each |
+| [`docs/devex-notes.md`](docs/devex-notes.md) | Developer-experience notes: what worked, where we got stuck with a suggestion for each, and what we learned |
 
 ## Try it
 
