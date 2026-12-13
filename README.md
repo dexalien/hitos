@@ -124,7 +124,7 @@ Each one is enforced by the validator and covered by a named test in [`on-chain/
 | Double satisfaction | one agreement input of this script per transaction, counted by payment credential so a stake variant of the address does not slip through; every payout is tagged with the agreement's thread-token name, so within v3 one output can never pay two agreements | `double_satisfaction_fails`, `double_satisfaction_across_stake_addresses_fails`, `withdraw_payout_tagged_for_another_agreement_fails` |
 | Tranche to someone else | the payout must go to the executor and carry the agreement's tag | `withdraw_to_someone_else_fails`, `withdraw_untagged_payout_fails` |
 | Fake UTxO at the script address | only UTxOs holding the thread token are agreements | `fake_agreement_without_token_fails` |
-| Time manipulation | dates are compared with the lower bound of the validity range | `withdraw_before_unlock_fails`, `expire_at_deadline_fails` |
+| Time manipulation | unlock dates and the expiry for the funder are checked against the start of the validity range, and the cutoff for withdrawals against its end, so a transaction cannot claim to be earlier or later than it is | `withdraw_before_unlock_fails`, `expire_at_deadline_fails` |
 | Altered continuation | the expected datum is rebuilt and compared whole | `withdraw_with_altered_datum_fails` |
 | Taking more than the tranche | the continuation keeps input − tranche | `withdraw_taking_more_than_the_milestone_fails` |
 | Withdrawing during a dispute | status must be Active and Settings unpaused | `withdraw_while_agreement_paused_fails`, `withdraw_while_protocol_paused_fails` |

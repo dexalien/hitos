@@ -115,7 +115,7 @@ export const en = {
       ["Double satisfaction", "one agreement of this script per transaction, counted by payment credential; every payout tagged with the thread-token name", "double_satisfaction_fails, double_satisfaction_across_stake_addresses_fails"],
       ["Tranche to someone else", "the payout goes to the executor and carries the agreement's tag", "withdraw_to_someone_else_fails, withdraw_untagged_payout_fails"],
       ["Fake UTxO at the script", "only UTxOs holding the thread token are agreements", "fake_agreement_without_token_fails"],
-      ["Time manipulation", "dates use the lower bound of the validity range", "withdraw_before_unlock_fails, expire_at_deadline_fails"],
+      ["Time manipulation", "unlock dates use the start of the validity range, the withdrawal cutoff its end", "withdraw_before_unlock_fails, expire_at_deadline_fails"],
       ["Altered continuation", "the expected datum is rebuilt and compared whole", "withdraw_with_altered_datum_fails"],
       ["Taking too much", "continuation keeps input − tranche", "withdraw_taking_more_than_the_milestone_fails"],
       ["Withdraw during a dispute", "status must be Active and Settings unpaused", "withdraw_while_agreement_paused_fails, withdraw_while_protocol_paused_fails"],

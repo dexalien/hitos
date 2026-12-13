@@ -117,7 +117,7 @@ export const es: Dict = {
       ["Doble satisfacción", "un solo acuerdo de este script por transacción, contado por credencial de pago; cada pago lleva el nombre del thread token", "double_satisfaction_fails, double_satisfaction_across_stake_addresses_fails"],
       ["Tramo a otra persona", "el pago va al ejecutor y lleva la marca del acuerdo", "withdraw_to_someone_else_fails, withdraw_untagged_payout_fails"],
       ["UTxO falso en el script", "solo los UTxO con el thread token son acuerdos", "fake_agreement_without_token_fails"],
-      ["Manipular el tiempo", "las fechas usan la cota inferior del rango de validez", "withdraw_before_unlock_fails, expire_at_deadline_fails"],
+      ["Manipular el tiempo", "las fechas de desbloqueo usan el inicio del rango de validez y el corte de cobros su final", "withdraw_before_unlock_fails, expire_at_deadline_fails"],
       ["Continuación alterada", "el datum esperado se reconstruye y se compara entero", "withdraw_with_altered_datum_fails"],
       ["Cobrar de más", "la continuación conserva input − tramo", "withdraw_taking_more_than_the_milestone_fails"],
       ["Cobrar durante una disputa", "estado Active y Settings sin pausa", "withdraw_while_agreement_paused_fails, withdraw_while_protocol_paused_fails"],

@@ -78,7 +78,7 @@ In approval mode, Withdraw needs `next_approved`, and its continuation sets it b
 |---|---|
 | Double satisfaction | One input of this script per transaction, counted by payment credential (stake part ignored); payouts tagged with the thread-token name, so within this deployment one output can never pay two agreements |
 | Fake UTxO at the script address | Only UTxOs holding exactly one thread token are agreements |
-| Time manipulation | Decisions use the lower bound of the validity range, never the upper; an unbounded start is refused |
+| Time manipulation | Unlock dates and the funder's expiry use the lower bound of the validity range, and the withdrawal cutoff at `expire_at` uses the upper bound; an unbounded side is refused |
 | Altered continuation datum | The expected datum is rebuilt and compared whole |
 | Tranche or refund to the wrong address | Payouts are checked against `executor` and `funder`, and must carry the tag |
 | Committee keeping part of a refund | Refund must return everything the agreement holds, not only the milestones |
