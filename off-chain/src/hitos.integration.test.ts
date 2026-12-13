@@ -128,7 +128,7 @@ async function poll<T>(fn: () => Promise<T>, ok: (v: T) => boolean, tries = 60) 
         { amount: 5n * ADA, unlockAt: now + 30_000 },
         { amount: 5n * ADA, unlockAt: now + 40_000 },
       ],
-      expireAt: now + 3_600_000,
+      expireAt: now + 2 * 3_600_000,
     });
     await send(opened.built);
     const find = async (): Promise<AgreementUtxo> =>
