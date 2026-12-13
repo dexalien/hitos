@@ -8,10 +8,11 @@ export const dynamic = "force-dynamic";
 
 const KOIOS = "https://preprod.koios.rest/api/v1";
 /** Spend redeemers in the order of each deployment's `Action` type. */
-const ACTIONS: Record<1 | 2 | 3, readonly string[]> = {
+const ACTIONS: Record<1 | 2 | 3 | 4, readonly string[]> = {
   1: ["Withdraw", "Pause", "Resume", "Refund", "Expire"],
   2: ["Withdraw", "Approve", "Pause", "Resume", "Refund", "Expire"],
   3: ["Withdraw", "Approve", "Pause", "Resume", "Refund", "Expire"],
+  4: ["Withdraw", "Approve", "Pause", "Resume", "Refund", "Expire"],
 };
 
 type Redeemer = { purpose: string; unit: { mem: string; steps: string }; datum: { value: { constructor?: number } } };
@@ -29,7 +30,7 @@ const headers = () => {
 export async function GET(req: Request) {
   const token = new URL(req.url).searchParams.get("token") ?? "";
   const v = new URL(req.url).searchParams.get("v");
-  const version = v === "1" ? 1 : v === "2" ? 2 : 3;
+  const version = v === "1" ? 1 : v === "2" ? 2 : v === "3" ? 3 : 4;
   const dep = hitosDeployments.find((d) => d.version === version);
   if (!dep || !/^[0-9a-f]{64}$/.test(token)) return Response.json({ error: "bad token" }, { status: 400 });
   const policy = dep.hitos.policyId;

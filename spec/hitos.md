@@ -52,7 +52,7 @@ pub type Action {
 
 One Aiken validator, `hitos`, with two handlers and one hash: the `mint` handler is the policy of the thread tokens and the `spend` handler guards the agreements at the same script's address. It is parameterised by the Settings NFT (`settings_policy`, `settings_token_name`), read as a reference input with `protocol_settings.read`.
 
-- **Open** (mint): the redeemer names a seed `OutputReference` that the transaction must spend. The token name is `blake2b_256(cbor(seed))`, so each token is unique. Exactly one token is minted, and it goes to the script's enterprise address with a well-formed datum: amounts > 0, dates strictly ascending, `expire_at` after the last date, 1 ≤ `threshold` ≤ distinct members, every key 28 bytes, status `Active`, `next_approved` false, and at least the sum of the milestones in lovelace.
+- **Open** (mint): the redeemer names a seed `OutputReference` that the transaction must spend. The token name is `blake2b_256(cbor(seed))`, so each token is unique. Exactly one token is minted, and it goes to the script's enterprise address with a well-formed datum: amounts > 0, dates strictly ascending, `expire_at` after the last date, 1 ≤ `threshold` ≤ distinct members, every key 28 bytes, status `Active`, `next_approved` false, and at least the sum of the milestones in lovelace. The output holds only lovelace and the thread token.
 - **Close** (mint): burning only. The spend handler decides when an agreement closes.
 
 Composed from ContractsLibrary: the Settings read and the committee check (`contracts_library/smart_wallet/checks.members_signed(members, threshold, extra_signatories)`). The Settings flag is a single global UTxO and each change takes two transactions (propose, then apply), so it acts as the protocol-wide brake; disputes on one agreement use `status` in the datum.
@@ -63,7 +63,7 @@ Every spend first checks that the input holds exactly one thread token and that 
 
 | Action | Signed by | Time | Checks |
 |---|---|---|---|
-| Withdraw | executor | validity range starts at or after the first milestone's `unlock_at` | status `Active`; Settings not paused; in approval mode, `next_approved`; tagged payout to the executor ≥ `amount`; if milestones remain, exactly one output back at the address with the token, at least input − `amount` in lovelace and the datum without the first milestone (and `next_approved` false); if it was the last one, the token is burned |
+| Withdraw | executor | validity range starts at or after the first milestone's `unlock_at` and ends at or before `expire_at` | status `Active`; Settings not paused; in approval mode, `next_approved`; tagged payout to the executor ≥ `amount`; if milestones remain, exactly one output back at the address holding only lovelace and the token, at least input − `amount` in lovelace and the datum without the first milestone (and `next_approved` false); if it was the last one, the token is burned |
 | Approve | funder, or `threshold` members | — | `require_approval`; `next_approved` false → true; status `Active`; continuation with the same value and token; every other datum field unchanged |
 | Pause | `threshold` members | — | status `Active` → `Paused`; continuation with the same value and token; every other datum field unchanged |
 | Resume | `threshold` members | — | status `Paused` → `Active`; otherwise as Pause |
@@ -84,15 +84,18 @@ In approval mode, Withdraw needs `next_approved`, and its continuation sets it b
 | Committee keeping part of a refund | Refund must return everything the agreement holds, not only the milestones |
 | Withdraw during a dispute | `status` must be `Active` and Settings `pause_protocol` must be false |
 | Agreement at a stake variant of the address | Open requires the enterprise script address |
+| Other assets slipped into an agreement | Open and every continuation hold only lovelace and the thread token |
+| Executor racing the funder after expiry | A withdrawal's validity range must end by `expire_at`; from then on only the funder acts |
 
-Known limits: the validator tracks lovelace only (the off-chain code locks ADA only); after `expire_at` the funder can recover what is left whatever the status, and a due withdrawal stays possible until it does.
+By design, after `expire_at` the funder can recover what is left whatever the status: expiry is the funder's last word.
 
 ## Deployments
 
-Agreements opened on earlier deployments keep working: the off-chain library rebuilds each one from its compiled code and acts on it with its own rules. Those rules predate the payout tags, so a v1 or v2 agreement can be refunded together with another agreement in one transaction; new agreements open only on v3.
+Agreements opened on earlier deployments keep working: the off-chain library rebuilds each one from its compiled code and acts on it with its own rules. v1 and v2 predate the payout tags, so one of their agreements can be refunded together with another agreement in one transaction; v1 to v3 predate the ADA-only value and the withdrawal cutoff at expiry. New agreements open only on v4.
 
 | Version | What changed |
 |---|---|
 | 1 | First deployment: datum without the approval fields |
 | 2 | Approval mode (`require_approval`, `next_approved`, `Approve`) |
 | 3 | Payout tags, input count by payment credential, whole-value refund, enterprise address and key-length checks at Open |
+| 4 | Only lovelace and the thread token in an agreement; withdrawals must end by `expire_at` |

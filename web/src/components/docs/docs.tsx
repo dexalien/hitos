@@ -4,7 +4,7 @@ import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { SiteNav } from "@/components/site-nav";
 import { Footer } from "@/components/landing/sections";
-import { explorer, hitosDeployments, isDeployed, preprod, preprodV2, preprodV3, site } from "@/lib/config";
+import { explorer, hitosDeployments, isDeployed, preprod, preprodV2, preprodV3, preprodV4, site } from "@/lib/config";
 import { useT } from "@/lib/i18n";
 
 /** Inline `code` inside a translated sentence. */
@@ -77,7 +77,7 @@ export function Docs() {
     deployRows.push(
       ["Hitos script address", preprod.hitos.address],
       ["Thread-token policy ID", preprod.hitos.policyId],
-      ...hitosDeployments.filter((d) => d.version !== 3).map((d) => [`Hitos script address (v${d.version}, still served)`, d.hitos.address]),
+      ...hitosDeployments.filter((d) => d.version !== 4).map((d) => [`Hitos script address (v${d.version}, still served)`, d.hitos.address]),
       ["Settings address", preprod.settings.address],
       ["Settings NFT policy ID", preprod.settings.policyId],
     );
@@ -85,6 +85,7 @@ export function Docs() {
     for (const [k, v] of Object.entries(preprod.transactions)) deployRows.push([k, v]);
     for (const [k, v] of Object.entries(preprodV2.transactions)) deployRows.push([`${k} (v2)`, v]);
     for (const [k, v] of Object.entries(preprodV3.transactions)) deployRows.push([`${k} (v3)`, v]);
+    for (const [k, v] of Object.entries(preprodV4.transactions)) deployRows.push([`${k} (v4)`, v]);
   }
   const link = (v: string) =>
     v.startsWith("addr") ? explorer.address(v) : v.length === 64 ? explorer.tx(v) : explorer.policy(v);

@@ -69,7 +69,9 @@ await cosign.submit();
 
 The last milestone must be at least 2.5 ADA (`MIN_LAST_MILESTONE`): while it waits, the agreement output holds only that amount and has to cover the network's minimum for an output with a token and a datum. `open` checks it before touching the wallet.
 
-[`sdk-example.ts`](../off-chain/src/sdk-example.ts) runs this guide on preprod with real transactions: open in approval mode, approve, withdraw, a co-signed pause and a refund of everything left. Its transactions are recorded under `sdk` in [`preprod-v3.json`](../deployments/preprod-v3.json).
+[`sdk-example.ts`](../off-chain/src/sdk-example.ts) runs this guide on preprod with real transactions: open in approval mode, approve, withdraw, a co-signed pause and a refund of everything left. Its transactions are recorded under `sdk` in [`preprod-v4.json`](../deployments/preprod-v4.json).
+
+To run on another deployment, mainnet included, pass your own: `connectHitos({ providerKey, wallet, deployment: { network: "mainnet", settings, hitos } })`. The provider key then resolves to that network, and the SDK checks at start-up that the bundled validator derives the deployment's address.
 
 The exact signatures and return types are in [`hitos.ts`](../off-chain/src/hitos.ts); the web app's panel and the executor agent ([`agent.ts`](../off-chain/src/agent.ts)) are two complete integrations built on the same calls.
 
@@ -79,4 +81,4 @@ The exact signatures and return types are in [`hitos.ts`](../off-chain/src/hitos
 |---|---|
 | Publish to npm as a scoped package | `npm install` instead of a clone |
 | The agreements panel as React components | drop the same panel the web app uses into another product |
-| Mainnet deployment preset | after the audit, next to `PREPROD` |
+| A mainnet preset next to `PREPROD` | after the audit; any deployment can already be passed in |

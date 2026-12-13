@@ -50,7 +50,7 @@ export function AgreementRow({
   busy,
   live,
   protocolPaused = false,
-  version = 3,
+  version = 4,
 }: {
   tokenName: string;
   agreement: Agreement;
@@ -65,8 +65,8 @@ export function AgreementRow({
   fresh?: boolean;
   /** The global Settings brake is on: nobody can withdraw. */
   protocolPaused?: boolean;
-  /** Which deployment holds it: 1 and 2 are earlier ones, 3 the current. */
-  version?: 1 | 2 | 3;
+  /** Which deployment holds it: 1 to 3 are earlier ones, 4 the current. */
+  version?: 1 | 2 | 3 | 4;
 }) {
   const { t, fmt } = useT();
   const paused = a.status === "Paused";
@@ -391,7 +391,7 @@ export function AgreementRow({
 type HistoryRow = { hash: string; time: number; action: string; mem: number; steps: number };
 
 /** Every transaction that moved this agreement, decoded from the redeemer the validator ran. */
-function History({ tokenName, version }: { tokenName: string; version: 1 | 2 | 3 }) {
+function History({ tokenName, version }: { tokenName: string; version: 1 | 2 | 3 | 4 }) {
   const { t, fmt } = useT();
   const [open, setOpen] = useState(false);
   const [rows, setRows] = useState<HistoryRow[] | null>(null);

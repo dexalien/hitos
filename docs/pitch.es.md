@@ -54,7 +54,7 @@ El freno no depende de que el ejecutor se porte bien. Hay una corrida real en pr
 ## Por qué confiar
 
 - **Hecho con las herramientas oficiales del hackathon.** cardano-init y ContractsLibrary: el comité 2 de 3 usa `members_signed` del smart wallet, y un freno general lee `pause_protocol` de Settings.
-- **Probado.** 74 tests on-chain propios, 9 de ellos tests de propiedades sobre casos aleatorios, y una corrida de punta a punta de todas las ramas en una devnet, modo aprobación incluido.
+- **Probado.** 80 tests on-chain propios, 10 de ellos tests de propiedades sobre casos aleatorios, y una corrida de punta a punta de todas las ramas en una devnet, modo aprobación incluido.
 - **En vivo en preprod.** Cada acción ya corrió on-chain, desde scripts y desde la app. Dos de nosotros co-firmamos una [pausa real](https://preprod.cardanoscan.io/transaction/9e2b59fa4af1240b9aa020c89bf308890afab37aab19cda21a765f6145f1ef19), cada uno desde su propia billetera de navegador. Todas las transacciones están en el [README](../README.md#the-record-on-chain).
 - **Ataques mapeados.** Doble satisfacción, UTxOs falsos, manipulación de tiempo, pago a quien no corresponde: cada uno tiene su defensa y su test.
 

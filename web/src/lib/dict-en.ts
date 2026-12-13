@@ -121,10 +121,12 @@ export const en = {
       ["Withdraw during a dispute", "status must be Active and Settings unpaused", "withdraw_while_agreement_paused_fails, withdraw_while_protocol_paused_fails"],
       ["One member acting alone", "ContractsLibrary members_signed with the threshold", "pause_by_one_member_fails, pause_by_executor_fails"],
       ["Refund to someone else, or only part", "everything the agreement holds reaches the funder, tagged for this agreement", "refund_to_someone_else_fails, refund_keeping_the_extra_fails"],
+      ["Other assets slipped in", "an agreement holds only ADA and its thread token", "open_with_another_token_fails"],
+      ["Racing the funder after expiry", "a withdrawal must end by the expiry", "withdraw_after_expiry_fails, prop_withdraw_valid_past_expiry_fails"],
       ["Funds trapped by the protocol brake", "the brake holds withdrawals only: the committee can still refund and the funder can still expire", "refund_while_protocol_paused, expire_while_protocol_paused"],
       ["Unreachable or unordered agreement", "checked when the token is minted", "open_unreachable_threshold_fails, open_unordered_milestones_fails"],
     ],
-    securityNote: "`aiken check` runs 81 tests: 74 for Hitos (9 of them property tests, each on 100 random cases) and 7 from the template. Off-chain: 18 unit tests (9 for Hitos, 9 from the template) and two end-to-end tests on a Yaci devnet; the Hitos one runs every branch, approval mode included.",
+    securityNote: "`aiken check` runs 87 tests: 80 for Hitos (10 of them property tests, each on 100 random cases) and 7 from the template. Off-chain: 19 unit tests (10 for Hitos, 9 from the template) and two end-to-end tests on a Yaci devnet; the Hitos one runs every branch, approval mode included.",
     library: [
       { k: "Scaffold", text: "the repository's first commit is `cardano-init --contracts-library --devnet yaci`, untouched." },
       { k: "Settings", text: "the validator reads the Settings UTxO as a reference input with `get_settings_datum`; `pause_protocol` stops every withdrawal." },

@@ -671,7 +671,7 @@ export function Panel() {
                           live={live && Boolean(r.utxo)}
                           fresh={fresh.includes(r.tokenName)}
                           protocolPaused={live && protocol?.paused === true}
-                          version={r.utxo?.version ?? 3}
+                          version={r.utxo?.version ?? 4}
                           onAction={canSign && r.utxo ? (act) => void onAction(r.utxo!, act) : undefined}
                         />
                       ))}

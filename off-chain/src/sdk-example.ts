@@ -10,7 +10,7 @@
 // refunds what is left to the funder, which closes the agreement.
 // Needs MNEMONIC and DEMETER_API_KEY in off-chain/.env.local; accounts 0, 1
 // and 2 of the mnemonic play every role. Each transaction is recorded in
-// ../deployments/preprod-v3.json under "sdk".
+// ../deployments/preprod-v4.json under "sdk".
 
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
@@ -19,7 +19,7 @@ import { MeshWallet, resolvePaymentKeyHash, type BuiltTx } from "@meshsdk/core";
 import { loadEnv, waitForTx, waitUntil, type ChainProvider } from "./node.js";
 import { connectHitos, providerFromKey } from "./sdk.js";
 
-const OUT = "../deployments/preprod-v3.json";
+const OUT = "../deployments/preprod-v4.json";
 const ADA = 1_000_000n;
 const MIN = 60_000;
 

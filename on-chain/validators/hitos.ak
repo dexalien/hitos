@@ -6,7 +6,7 @@ use aiken/fuzz
 use aiken/interval.{Finite}
 use aiken/primitive/bytearray
 use cardano/address.{Address, Inline, Script, VerificationKey}
-use cardano/assets.{AssetName, PolicyId, lovelace_of, quantity_of}
+use cardano/assets.{AssetName, Assets, PolicyId, lovelace_of, quantity_of}
 use cardano/transaction.{
   InlineDatum, Input, Output, OutputReference, Transaction, ValidityRange,
 }
@@ -51,6 +51,9 @@ validator hitos(settings_policy: PolicyId, settings_token_name: AssetName) {
         and {
           name == token_name,
           well_formed(datum),
+          // Only ADA and the thread token: the rules track lovelace, so any
+          // other asset would sit outside them.
+          only_ada_and_token(output.value, policy_id, token_name),
           lovelace_of(output.value) >= total(datum.milestones),
         }
       }
@@ -117,6 +120,8 @@ validator hitos(settings_policy: PolicyId, settings_token_name: AssetName) {
           !settings.pause_protocol,
           signed_by(tx, datum.executor),
           starts_at_or_after(tx.validity_range, milestone.unlock_at),
+          // Withdrawals close at expiry: from then on only the funder acts.
+          ends_at_or_before(tx.validity_range, datum.expire_at),
           paid_to(tx, datum.executor, token_name) >= milestone.amount,
           closes_out,
         }
@@ -235,6 +240,24 @@ fn starts_at_or_after(range: ValidityRange, point: Int) -> Bool {
   }
 }
 
+/// The validity range ends no later than `point`, so the transaction cannot be
+/// valid after it.
+fn ends_at_or_before(range: ValidityRange, point: Int) -> Bool {
+  when range.upper_bound.bound_type is {
+    Finite(end) -> end <= point
+    _ -> False
+  }
+}
+
+/// The value holds lovelace and exactly one thread token, nothing else.
+fn only_ada_and_token(
+  value: Assets,
+  policy: PolicyId,
+  token_name: AssetName,
+) -> Bool {
+  assets.without_lovelace(value) == assets.from_asset(policy, token_name, 1)
+}
+
 /// Lovelace paid to `key` in outputs tagged with this agreement's thread-token
 /// name as inline datum. The tag ties each payout to one agreement.
 fn paid_to(
@@ -280,7 +303,7 @@ fn continues(
   expect InlineDatum(raw) = output.datum
   let expected_data: Data = expected
   and {
-    quantity_of(output.value, policy, token_name) == 1,
+    only_ada_and_token(output.value, policy, token_name),
     lovelace_of(output.value) >= min_lovelace,
     raw == expected_data,
   }
@@ -394,7 +417,8 @@ fn spend_tx(
     ],
     outputs,
     extra_signatories: signers,
-    validity_range: interval.after(start),
+    // Valid for one second from `start`: withdrawals need an upper bound.
+    validity_range: interval.between(start, start + 1_000),
     mint: if burn {
       assets.from_asset(t_hash, t_token(), -1)
     } else {
@@ -1269,6 +1293,83 @@ test prop_refund_of_the_whole_value(
     d,
     Refund,
     spend_tx(d, held, [pay(t_funder, held)], [t_m2, t_m3], 0, True),
+  )
+}
+
+// v4: only ADA and the thread token, and withdrawals close at expiry ---------
+
+const t_other_policy =
+  #"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+
+test open_with_another_token_fails() fail {
+  let tx = open_tx(t_datum(two_milestones(), Active), 30_000_000, t_script())
+  expect [out] = tx.outputs
+  run_open(
+    Transaction {
+      ..tx,
+      outputs: [
+        Output {
+          ..out,
+          value: assets.add(out.value, t_other_policy, "junk", 1),
+        },
+      ],
+    },
+  )
+}
+
+test withdraw_continuation_with_another_token_fails() fail {
+  let cont = agreement_output(t_datum(rest(), Active), 20_000_000)
+  let tx = spend_tx(
+    t_datum(two_milestones(), Active),
+    30_000_000,
+    [
+      pay(t_executor, 10_000_000),
+      Output {
+        ..cont,
+        value: assets.add(cont.value, t_other_policy, "junk", 1),
+      },
+    ],
+    [t_executor],
+    1_000,
+    False,
+  )
+  run(t_datum(two_milestones(), Active), Withdraw, tx)
+}
+
+test withdraw_without_an_end_fails() fail {
+  let tx = first_withdraw_tx(t_datum(rest(), Active), 20_000_000, 1_000)
+  run(
+    t_datum(two_milestones(), Active),
+    Withdraw,
+    Transaction { ..tx, validity_range: interval.after(1_000) },
+  )
+}
+
+test withdraw_after_expiry_fails() fail {
+  run(
+    t_datum(two_milestones(), Active),
+    Withdraw,
+    first_withdraw_tx(t_datum(rest(), Active), 20_000_000, 10_001),
+  )
+}
+
+test prop_withdraw_valid_past_expiry_fails(
+  end via fuzz.int_between(10_001, 1_000_000_000),
+) fail {
+  let tx = first_withdraw_tx(t_datum(rest(), Active), 20_000_000, 1_000)
+  run(
+    t_datum(two_milestones(), Active),
+    Withdraw,
+    Transaction { ..tx, validity_range: interval.between(1_000, end) },
+  )
+}
+
+test withdraw_ending_exactly_at_expiry() {
+  let tx = first_withdraw_tx(t_datum(rest(), Active), 20_000_000, 1_000)
+  run(
+    t_datum(two_milestones(), Active),
+    Withdraw,
+    Transaction { ..tx, validity_range: interval.between(1_000, 10_000) },
   )
 }
 

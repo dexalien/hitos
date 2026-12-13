@@ -123,10 +123,12 @@ export const es: Dict = {
       ["Cobrar durante una disputa", "estado Active y Settings sin pausa", "withdraw_while_agreement_paused_fails, withdraw_while_protocol_paused_fails"],
       ["Un miembro solo", "members_signed de ContractsLibrary con el umbral", "pause_by_one_member_fails, pause_by_executor_fails"],
       ["Reembolsar a otro, o solo una parte", "todo lo que tiene el acuerdo llega al financista, marcado para este acuerdo", "refund_to_someone_else_fails, refund_keeping_the_extra_fails"],
+      ["Meter otros activos", "un acuerdo solo tiene ADA y su thread token", "open_with_another_token_fails"],
+      ["Ganarle al financista después del vencimiento", "un cobro tiene que terminar antes del vencimiento", "withdraw_after_expiry_fails, prop_withdraw_valid_past_expiry_fails"],
       ["Fondos atrapados por el freno del protocolo", "el freno solo retiene los cobros: el comité igual puede reembolsar y el financista igual puede hacer expire", "refund_while_protocol_paused, expire_while_protocol_paused"],
       ["Acuerdo inalcanzable o desordenado", "se verifica al acuñar el token", "open_unreachable_threshold_fails, open_unordered_milestones_fails"],
     ],
-    securityNote: "`aiken check` corre 81 tests: 74 de Hitos (9 de ellos tests de propiedades, cada uno con 100 casos aleatorios) y 7 del template. Off-chain: 18 tests unitarios (9 de Hitos y 9 del template) y dos end-to-end en una devnet Yaci; el de Hitos recorre todas las ramas, modo aprobación incluido.",
+    securityNote: "`aiken check` corre 87 tests: 80 de Hitos (10 de ellos tests de propiedades, cada uno con 100 casos aleatorios) y 7 del template. Off-chain: 19 tests unitarios (10 de Hitos y 9 del template) y dos end-to-end en una devnet Yaci; el de Hitos recorre todas las ramas, modo aprobación incluido.",
     library: [
       { k: "Scaffold", text: "el primer commit del repo es `cardano-init --contracts-library --devnet yaci`, sin tocar." },
       { k: "Settings", text: "el validador lee el UTxO de Settings como reference input con `get_settings_datum`; `pause_protocol` frena todos los cobros." },

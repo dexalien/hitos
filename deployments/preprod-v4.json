@@ -1,0 +1,25 @@
+{
+  "network": "preprod",
+  "settings": {
+    "policyId": "666529fc2cafa890f3cf0aca9e7809f2837f8d12a62d46d7f5d1c9b9",
+    "tokenName": "73657474696e6773",
+    "address": "addr_test1wpnx220u9jh63y8neu9v48ncp8egxludz2nz63kh7hgunwghezvel"
+  },
+  "hitos": {
+    "scriptHash": "b4e45251dacf722883b9e1395d7f5fe93adabb4234fad3bc29feefc5",
+    "address": "addr_test1wz6wg5j3mt8hy2yrh8snjhtltl5n4k4mgg6045au98lwl3g6f6hcp",
+    "policyId": "b4e45251dacf722883b9e1395d7f5fe93adabb4234fad3bc29feefc5"
+  },
+  "transactions": {
+    "Open in approval mode": "1fa744d0d8520129cf34470ec4b077538280440ce2010f3d5df77a75df9c2697",
+    "Approve milestone 1 (2 of 3)": "bdaa3ef36f2e1bfae1ff1741ea025905cd5807540ede5c6d3533854d1532a68b",
+    "Withdraw approved milestone 1": "ddd6264e177aa22c191bbf747afed7d0bf59745d634bffc23a29f00604e7c7f7",
+    "Open (refunded)": "02e0cac46862189aca82cb1b82ce7a0813a5366b195d531cfda924944fc5e594",
+    "Pause (co-signed)": "a6c00cb1fb6a3312a75e57d5168fe55c1507dcc16b1170b57ad47ac8717576a5",
+    "Refund, whole value (2 of 3)": "9556f701f81e5c335afc39a999d4949b3b67add8d266cacd987499a60e461a7d"
+  },
+  "demo": {
+    "approval": "fa9a187685be5e85b66764136c604ee18ac19099fd45c5e116e383c593a79526",
+    "refunded": "2219dd8f3e4eb9b39b157d36417321eff5b5fd68ab3f75a218e99cfd2cfa1809"
+  }
+}

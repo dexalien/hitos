@@ -80,3 +80,12 @@ describe("Second deployment", () => {
     expect(v2.address).toBe("addr_test1wznat9d533unp5zt94t9nhwalpy7klr9nzw883v0t5lsu6gvydm3q");
   });
 });
+
+describe("Third deployment", () => {
+  it("rebuilds the tagged-payout deployment's address from its compiled code", () => {
+    const hitos = connectHitos({ provider: offline, wallet: {} as never });
+    const v3 = hitos.deployments.find((d) => d.version === 3)!;
+    expect(v3.policyId).toBe("b1003d620e56522440bae6df87a73e74941d96a67950511edb409531");
+    expect(v3.address).toBe("addr_test1wzcsq0tzpet9yfzqhtndlpa88e6fg8vk5eu4q5g7mdqf2vggy5ae7");
+  });
+});

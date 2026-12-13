@@ -17,7 +17,7 @@ import type { GiftCardProvider, SettingsRef } from "./contract.js";
 import { HitosContract } from "./hitos.js";
 
 export type HitosDeployment = {
-  network: "preprod";
+  network: "preprod" | "mainnet";
   /** The ContractsLibrary Settings instance whose `pause_protocol` brakes every withdrawal. */
   settings: SettingsRef;
   /** The Hitos validator with those Settings applied. */
@@ -26,38 +26,41 @@ export type HitosDeployment = {
 
 /** The live deployment on preprod, the same one the web app and the agent use. */
 export const PREPROD: HitosDeployment = {
-  network: "preprod",
+  network: "preprod" as const,
   settings: {
     policyId: "666529fc2cafa890f3cf0aca9e7809f2837f8d12a62d46d7f5d1c9b9",
     tokenName: "73657474696e6773",
     address: "addr_test1wpnx220u9jh63y8neu9v48ncp8egxludz2nz63kh7hgunwghezvel",
   },
-  // v3, the current deployment. The earlier ones (v1 c2167651…, v2 a7d595b4…)
-  // are rebuilt by HitosContract, so their agreements are listed and acted on too.
+  // v4, the current deployment. The earlier ones (v1 c2167651…, v2 a7d595b4…,
+  // v3 b1003d62…) are rebuilt by HitosContract, so their agreements are listed
+  // and acted on too.
   hitos: {
-    scriptHash: "b1003d620e56522440bae6df87a73e74941d96a67950511edb409531",
-    address: "addr_test1wzcsq0tzpet9yfzqhtndlpa88e6fg8vk5eu4q5g7mdqf2vggy5ae7",
-    policyId: "b1003d620e56522440bae6df87a73e74941d96a67950511edb409531",
+    scriptHash: "b4e45251dacf722883b9e1395d7f5fe93adabb4234fad3bc29feefc5",
+    address: "addr_test1wz6wg5j3mt8hy2yrh8snjhtltl5n4k4mgg6045au98lwl3g6f6hcp",
+    policyId: "b4e45251dacf722883b9e1395d7f5fe93adabb4234fad3bc29feefc5",
   },
 };
 
 /**
- * A preprod provider from one pasted key, so integrators need no provider code:
+ * A provider from one pasted key, so integrators need no provider code
+ * (preprod by default, or mainnet):
  * - a Demeter Blockfrost-port key (`blockfrost…` or `dmtr_…`) goes to Demeter's endpoint;
  * - a Blockfrost project ID carries its network as a prefix (`preprod…`);
  * - a full https URL is used as a Blockfrost-compatible endpoint;
  * - anything else is a Koios token.
  */
-export function providerFromKey(key: string): GiftCardProvider {
+export function providerFromKey(key: string, network: "preprod" | "mainnet" = "preprod"): GiftCardProvider {
   const k = key.trim();
   if (k.startsWith("blockfrost") || k.startsWith("dmtr_")) {
-    return new BlockfrostProvider(`https://${k}.cardano-preprod.blockfrost-m1.demeter.run/api/v0`);
+    return new BlockfrostProvider(`https://${k}.cardano-${network}.blockfrost-m1.demeter.run/api/v0`);
   }
-  if (k.startsWith("preprod")) return new BlockfrostProvider(k);
+  if (k.startsWith("preprod") || k.startsWith("mainnet")) return new BlockfrostProvider(k);
   if (k.startsWith("https://")) return new BlockfrostProvider(k.replace(/\/$/, ""));
   // No key: public Koios. An empty token would send a bare "Bearer" header,
   // which Koios refuses (403) and Mesh reports as an empty address.
-  return k ? new KoiosProvider("preprod", k) : new KoiosProvider("preprod");
+  const koios = network === "mainnet" ? "api" : "preprod";
+  return k ? new KoiosProvider(koios, k) : new KoiosProvider(koios);
 }
 
 export type ConnectHitosInput = {
@@ -66,7 +69,10 @@ export type ConnectHitosInput = {
   /** Either a provider key (see `providerFromKey`) or a provider you built. */
   providerKey?: string;
   provider?: GiftCardProvider;
-  /** Defaults to the live preprod deployment. */
+  /**
+   * Defaults to the live preprod deployment. Pass your own (Settings instance,
+   * script address, network) to run on another one, mainnet included.
+   */
   deployment?: HitosDeployment;
 };
 
@@ -77,7 +83,9 @@ export type ConnectHitosInput = {
  */
 export function connectHitos(input: ConnectHitosInput): HitosContract {
   const deployment = input.deployment ?? PREPROD;
-  const provider = input.provider ?? (input.providerKey !== undefined ? providerFromKey(input.providerKey) : undefined);
+  const network = deployment.network === "mainnet" ? "mainnet" : "preprod";
+  const provider =
+    input.provider ?? (input.providerKey !== undefined ? providerFromKey(input.providerKey, network) : undefined);
   if (!provider) throw new Error("connectHitos needs a providerKey or a provider");
   const contract = new HitosContract({
     provider,

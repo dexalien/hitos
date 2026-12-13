@@ -32,6 +32,7 @@ import {
 import { bundledBlueprint } from "./blueprint.generated.js";
 import { HITOS_V1_CODE } from "./legacy-v1.js";
 import { HITOS_V2_CODE } from "./legacy-v2.js";
+import { HITOS_V3_CODE } from "./legacy-v3.js";
 
 // Off-chain bindings for the Hitos validator: optimistic milestone payments
 // with a dispute pause. One script is both the thread-token policy (mint) and
@@ -71,7 +72,8 @@ export type AgreementUtxo = {
   tokenName: string;
   /**
    * Which deployment holds it: 1 is the first (no approval mode), 2 added
-   * approval mode, 3 (current) tags payouts and refunds the whole value. Default 3.
+   * approval mode, 3 tagged payouts and whole-value refunds, 4 (current) holds
+   * only ADA and closes withdrawals at expiry. Default 4.
    */
   version?: Version;
 };
@@ -90,14 +92,14 @@ export const MIN_MILESTONE = 1_500_000n;
 const ACTION = { Withdraw: 0, Approve: 1, Pause: 2, Resume: 3, Refund: 4, Expire: 5 } as const;
 export type Action = keyof typeof ACTION;
 /** A Hitos deployment: 1 and 2 are kept so their agreements keep working. */
-export type Version = 1 | 2 | 3;
+export type Version = 1 | 2 | 3 | 4;
 
 /** The first deployment's `Action` type, before `Approve` existed. */
 const ACTION_V1: Partial<Record<Action, number>> = { Withdraw: 0, Pause: 1, Resume: 2, Refund: 3, Expire: 4 };
 
 // ------------------------------- data mapping ---------------------------------
 
-export function agreementToData(a: Agreement, version: Version = 3) {
+export function agreementToData(a: Agreement, version: Version = 4) {
   if (version === 1) {
     return mConStr0([
       a.funder,
@@ -205,7 +207,7 @@ export class HitosContract {
   /** Address holding every agreement. */
   readonly address: string;
   private readonly networkId: 0 | 1;
-  /** Every deployment, current first: new agreements open on v3, older ones keep working. */
+  /** Every deployment, current first: new agreements open on v4, older ones keep working. */
   readonly deployments: { version: Version; script: string; policyId: string; address: string }[];
 
   constructor(input: HitosContractInput) {
@@ -233,14 +235,15 @@ export class HitosContract {
       };
     };
     this.deployments = [
-      { version: 3, script: this.script, policyId: this.policyId, address: this.address },
+      { version: 4, script: this.script, policyId: this.policyId, address: this.address },
+      legacy(3, HITOS_V3_CODE),
       legacy(2, HITOS_V2_CODE),
       legacy(1, HITOS_V1_CODE),
     ];
   }
 
   private dep(a: AgreementUtxo) {
-    return this.deployments.find((d) => d.version === (a.version ?? 3))!;
+    return this.deployments.find((d) => d.version === (a.version ?? 4))!;
   }
 
   /** Enterprise address of a payment key hash, on this network. */
@@ -352,7 +355,7 @@ export class HitosContract {
   };
 
   private spendPart(a: AgreementUtxo, action: Action) {
-    const index = (a.version ?? 3) === 1 ? ACTION_V1[action] : ACTION[action];
+    const index = (a.version ?? 4) === 1 ? ACTION_V1[action] : ACTION[action];
     if (index === undefined) throw new Error(`${action} is not available on this agreement`);
     return spend.plutus({
       utxo: a.utxo,
@@ -411,6 +414,12 @@ export class HitosContract {
     if (a.agreement.requireApproval && !a.agreement.nextApproved) {
       throw new Error("This milestone needs an approval before it can be withdrawn");
     }
+    const now = Date.now();
+    if (now >= a.agreement.expireAt) {
+      throw new Error("The agreement has expired: only the funder can act on it now");
+    }
+    // From v4 a withdrawal must end by the expiry; ten minutes is plenty to sign.
+    const until = Math.min(a.agreement.expireAt, now + 10 * 60_000);
     const last = rest.length === 0;
     return this.builder.build(
       [
@@ -432,7 +441,7 @@ export class HitosContract {
               this.lovelaceOf(a) - milestone.amount,
             ),
         guard.pubKey({ keyHash: a.agreement.executor }),
-        validity({ from: milestone.unlockAt }),
+        validity({ from: milestone.unlockAt, until }),
       ],
       { payer: this.wallet },
     );
