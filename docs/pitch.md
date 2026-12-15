@@ -118,7 +118,7 @@ Running costs covered from year one, with services alone. Founders' time is not 
 | 2 · More programs | +USD 48,500 | USD 58,500 in revenue (450 agreements × 50 + 15 plans × 200 × 12) minus USD 10,000 in costs |
 | 3 · Treasury vendors | +USD 67,500 | USD 97,500 in revenue (750 agreements, including treasury vendors, × 50 + 25 plans × 200 × 12) minus USD 30,000 in costs |
 
-Break-even: one dashboard plan or 20 agreements cover hosting and chain data. One contract serves every agreement, so each new one costs only its transaction: about 0.39 ADA (≈ USD 0.05), measured on preprod. Dispute fees are not counted.
+Break-even: one dashboard plan or 20 agreements cover hosting and chain data. One contract serves every agreement, so each new one costs only its transaction: about 0.42 ADA (≈ USD 0.05), measured on preprod. Dispute fees are not counted.
 
 ## Road to mainnet
 

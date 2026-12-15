@@ -118,7 +118,7 @@ Cubre los costos de operación desde el año 1, solo con servicios. No cuenta el
 | 2 · Más programas | +USD 48.500 | USD 58.500 de ingresos (450 acuerdos × 50 + 15 planes × 200 × 12) menos USD 10.000 de costos |
 | 3 · Vendors de la tesorería | +USD 67.500 | USD 97.500 de ingresos (750 acuerdos, incluidos vendors de la tesorería, × 50 + 25 planes × 200 × 12) menos USD 30.000 de costos |
 
-Punto de equilibrio: un plan de dashboard o 20 acuerdos cubren hosting y datos de la cadena. Un solo contrato sirve a todos los acuerdos, así que cada uno nuevo cuesta solo su transacción: unos 0,39 ₳ (≈ USD 0,05), medido en preprod. No se cuentan los fees de disputa.
+Punto de equilibrio: un plan de dashboard o 20 acuerdos cubren hosting y datos de la cadena. Un solo contrato sirve a todos los acuerdos, así que cada uno nuevo cuesta solo su transacción: unos 0,42 ₳ (≈ USD 0,05), medido en preprod. No se cuentan los fees de disputa.
 
 ## Camino a mainnet
 

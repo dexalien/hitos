@@ -8,7 +8,7 @@
   <b>Paid by milestone. Paused by people.</b><br/>
   <a href="https://hitos-ten.vercel.app">Live app</a> ·
   <a href="https://hitos-ten.vercel.app/docs">Technical docs</a> ·
-  Pitch <a href="docs/pitch.md">EN</a> / <a href="docs/pitch.es.md">ES</a> ·
+  Pitch <a href="pitch.pdf">PDF</a> / <a href="docs/pitch.md">EN</a> / <a href="docs/pitch.es.md">ES</a> ·
   Business model <a href="docs/business-model.md">EN</a> / <a href="docs/business-model.es.md">ES</a> ·
   <a href="https://hitos-ten.vercel.app/llms.txt">llms.txt</a> ·
   <a href="https://preprod.cardanoscan.io/address/addr_test1wpxrcgwus3h95epplz4lkfu03fqxg9rnpmktqx8phq3pj4sueqmap">The contract on Cardanoscan</a>
